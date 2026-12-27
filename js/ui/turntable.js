@@ -1,10 +1,11 @@
-// Draws the turntable: the record, the album's songs, its links, and the shelf to pick from next.
+// Draws the turntable screen: the record player from deck.js, the album's songs, its links, and the shelf to pick from next.
 // app.js draws it once per album, then calls updateTurntable, so the record isn't redrawn as it spins.
 import { aotyLink, openBeside, spotifyLink } from '../links.js';
 import { favorites } from '../rules/songs.js';
 import { count, longDate } from '../rules/text.js';
+import { deck, updateDeck } from './deck.js';
 import { h, replaceContent, svg } from './dom.js';
-import { cover, ledge, picture } from './parts.js';
+import { cover, ledge } from './parts.js';
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const icon = shape => svg('svg', { 'aria-hidden': 'true', width: 14, height: 14, viewBox: '0 0 14 14' }, svg('path', { d: shape, fill: 'currentColor' }));
@@ -60,7 +61,7 @@ function nowText({ load, songs, playing, release, today }) {
 /** Draws the parts that change while an album is open. */
 export function updateTurntable(root, state, actions) {
   replaceContent(root.querySelector('[data-part=songs]'), ...songPart(state, actions));
-  root.querySelector('.deck').classList.toggle('playing', Boolean(state.playing));
+  updateDeck(root, state);
   root.querySelector('[data-part=now]').textContent = nowText(state);
   root.querySelector('[data-part=copyright]').textContent = state.copyright;
   const apple = root.querySelector('[data-part=apple]');
@@ -79,16 +80,6 @@ function rollSideways(event) {
   event.preventDefault();
   strip.scrollLeft += step;
 }
-
-const deck = release => h('div', { class: 'deck' },
-  h('div', { class: 'platter' }),
-  h('div', { class: 'record' }, h('div', { class: 'grooves' }, picture(release.cover, 600, `${release.title} cover`), h('span', { class: 'hole' }))),
-  h('div', { class: 'pivot', 'aria-hidden': 'true' }),
-  svg('svg', { class: 'arm', 'aria-hidden': 'true', viewBox: '0 0 60 300' },
-    svg('circle', { cx: 30, cy: 15, r: 15, fill: '#fff' }),
-    svg('path', { d: 'M30 15V235L16 268', stroke: '#fff', 'stroke-width': 7, fill: 'none', 'stroke-linejoin': 'round' }),
-    svg('path', { d: 'M20 256l-20 34 14 8 18-35z', fill: '#d8321c' })),
-  h('div', { class: 'knob', 'aria-hidden': 'true' }));
 
 /** state: { release, shelf, line, load, songs, scores, popularity, playing, clipFailed, appleUrl, copyright, today } */
 export function renderTurntable(state, actions) {

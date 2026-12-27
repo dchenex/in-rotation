@@ -97,6 +97,7 @@ A third tab ranks the best albums of an earlier year. Daniel asked for it, with 
 
 Opening an album lists its songs with the most popular first. Each song has a play button for Apple’s 30-second clip, and starting one stops any other.
 
+- **Changed 2026-12-27:** songs now play in full through Daniel’s own Spotify app, so they count as listening. Apple’s clips and the iTunes badge are gone, and the notes on clips here are history.
 - **Clips:** Apple’s catalog listed a clip for all 27 songs on the two albums tested. Apple’s rules say clips must be streamed and not saved, and shown beside an iTunes badge with the words “provided courtesy of iTunes”. They also say clips are for promoting Apple’s store. That suits a private page better than a public one, so check again before sharing the app.
 - **Popularity:** Last.fm gives the number of listeners for each song. It needs a free key that Daniel creates once and pastes into the page. The key stays in the browser and never goes in the code.
 - **When it loads:** only when Daniel opens an album, because Last.fm needs one request per song. Counts are kept for a day.

@@ -13,7 +13,7 @@ const type = async (page, text) => { await box(page).pressSequentially(text); aw
 const kidA = album(70, 'Kid A', '2000-10-02', { artistName: 'Radiohead' }), creep = album(71, 'Creep - Single', '1992-09-21', { artistName: 'Radiohead' });
 const searches = w => w.asked.filter(url => url.includes('itunes.apple.com/search'));
 
-check('finds any album, plays it, and comes back to the results', world({ search: [kidA, creep], songs: { 70: [song(1, 'Idioteque', 1)] } }), async (page, w) => {
+check('finds any album, opens it, and comes back to the results', world({ search: [kidA, creep], songs: { 70: [song(1, 'Idioteque', 1)] } }), async (page, w) => {
   await type(page, 'radiohead');
   await page.getByRole('heading', { name: 'Search results' }).waitFor();
   await page.getByText('1 album, 1 single or EP').waitFor();
@@ -21,7 +21,7 @@ check('finds any album, plays it, and comes back to the results', world({ search
   assert.equal(searches(w).length, 1, 'asked once, after the typing stopped');
   assert.ok(await box(page).evaluate(one => one === document.activeElement), 'still in the box');
   await page.getByRole('button', { name: 'Radiohead, Kid A' }).click();
-  await page.getByRole('button', { name: 'Play Idioteque' }).waitFor();
+  await page.getByRole('button', { name: 'Idioteque isn’t on Spotify' }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Not my artist' }).count(), 0);
   await page.getByRole('button', { name: 'Back to the wall' }).click();
   await page.getByRole('heading', { name: 'Search results' }).waitFor();
@@ -67,11 +67,11 @@ check('says so when nothing matches', world(), async page => {
 }
 {
   const w = world({ search: () => failure, deezer: { search: [{ id: 5, title: 'Kid A', nb_tracks: 10, record_type: 'album', artist: { name: 'Radiohead' }, cover_xl: 'https://is1-ssl.mzstatic.com/x.jpg' }], tracks: {}, upc: '123' }, songs: { 70: [song(1, 'Idioteque', 1)] }, albums: [kidA] });
-  check('when Apple refuses, Deezer answers, and Apple’s copy still plays', w, async page => {
+  check('when Apple refuses, Deezer answers, and Apple’s copy still opens', w, async page => {
     await type(page, 'kid a');
     await page.getByText(/these come from Deezer/).waitFor();
     await page.getByRole('button', { name: 'Radiohead, Kid A' }).click();
-    await page.getByRole('button', { name: 'Play Idioteque' }).waitFor();
+    await page.getByRole('button', { name: 'Idioteque isn’t on Spotify' }).waitFor();
     assert.equal(searches(w).length, 1, 'found by its barcode, without another search');
   });
   check('when Apple misses a new album, Deezer’s copy shows', world({ search: [creep], deezer: { search: [{ id: 5, title: 'Kid A', record_type: 'album', artist: { name: 'Radiohead' } }], tracks: {} } }), async page => {

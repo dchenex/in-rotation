@@ -36,6 +36,22 @@ After that, every change merged to `main` goes online by itself.
 - **The online copy starts fresh.** Browsers keep each address's data apart, so type your username
   again there. Hidden artists and "new" marks don't carry over from your computer.
 
+## Play songs
+
+Songs play in your own Spotify app, and this page works like its remote. That way they count as your
+listening. You need Spotify Premium, and Spotify open on the device you're using.
+
+1. Put an album on the turntable and press **Connect Spotify**. Spotify asks you to agree, once every six months.
+2. Press play on a song. Spotify carries on through the album, and the needle follows.
+
+- **Where it plays:** wherever Spotify is already playing, or else on this computer or phone.
+- **Going back to the wall** or picking another album stops the music.
+- **A gray button** means Spotify doesn't have that song.
+
+The app has to be registered with Spotify first. In the [developer dashboard](https://developer.spotify.com/dashboard),
+create an app with the redirect URIs `https://in-rotation.onrender.com/` and `http://127.0.0.1:4173/`. Then put its
+Client ID in `js/services/spotify.js`. The client secret isn't needed, so keep it out of the code.
+
 ## Popular songs
 
 An album's songs stay in album order. Stars mark the ones people play most, the top three or just the
@@ -74,7 +90,7 @@ Each file does one job and starts with a short note saying what that is.
 | `js/app.js` | The middle of it all: keeps track of what's on screen, and connects the parts below |
 | `js/check.js` | Runs a release check from start to finish |
 | `js/rules/` | Decisions, such as "is this a reissue?" or "is this new?" No internet, no page, so they are easy to test |
-| `js/services/` | Talking to the outside: stats.fm, Apple, Deezer, the clip player and the browser's storage |
+| `js/services/` | Talking to the outside: stats.fm, Apple, Deezer, Spotify, the player that steers it, and the browser's storage |
 | `js/ui/` | Drawing each screen |
 | `data/critics.json` | The critics' top 10s |
 | `tests/` | Checks that everything still works |

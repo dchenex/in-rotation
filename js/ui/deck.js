@@ -1,5 +1,5 @@
 // Draws the record player itself, modeled on a yellow Pro-Ject Debut EVO 2 at its real proportions.
-// turntable.js puts it on the page, then calls updateDeck when the songs load or a clip starts or stops.
+// turntable.js puts it on the page, then calls updateDeck when the songs load or a song starts or stops.
 import { armAngle, PLAYER, rings, songStarts } from '../rules/grooves.js';
 import { h, svg } from './dom.js';
 import { picture } from './parts.js';

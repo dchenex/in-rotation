@@ -1,7 +1,7 @@
 // Checks how an album's songs popularity is worked out.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { canCompare, favorites, scoreByName, scoreByPlace } from '../js/rules/songs.js';
+import { canCompare, favorites, matchTracks, scoreByName, scoreByPlace } from '../js/rules/songs.js';
 const songs = (...names) => names.map((name, i) => ({ id: String(i + 1), name }));
 
 test('three known songs are enough to compare, or all of a shorter release', () => {
@@ -28,4 +28,12 @@ test('the song Apple lists first scores highest', () => {
   const scores = scoreByPlace(songs('A', 'B', 'C'), ['Other', 'C', 'A (feat. X)', 'C']);
   assert.ok(scores.get('3') > scores.get('1'));
   assert.equal(scores.has('2'), false);
+});
+test('songs match Spotify’s by name and place, then name, then place and length', () => {
+  const song = (id, name, number, seconds = 100) => ({ id, name, number, disc: 1, seconds });
+  const track = (uri, name, number, seconds = 100) => ({ uri, name, number, disc: 1, seconds });
+  assert.deepEqual(matchTracks(
+    [song('1', 'Skit', 1), song('2', 'Hit (feat. B)', 2), song('3', 'Skit', 3), song('4', '愛', 4), song('5', 'Gone', 5)],
+    [track('c', 'Skit', 3), track('b', 'HIT', 4, 200), track('a', 'Skit', 1), track('d', 'Love', 4, 102), track('e', 'Other', 5, 300)]),
+  [['1', 'a'], ['2', 'b'], ['3', 'c'], ['4', 'd']]);
 });

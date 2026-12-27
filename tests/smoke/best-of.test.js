@@ -53,20 +53,20 @@ check('a pick goes on the turntable with its place and that year’s ten', liste
   await page.getByRole('button', { name: '2024', exact: true }).click();
   await page.getByRole('button', { name: `${third.artist}, ${third.title}` }).click();
   await page.getByText('No. 3 in the critics’ 2024 ranking.').waitFor();
-  await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
+  await page.getByRole('button', { name: 'Alpha isn’t on Spotify' }).waitFor();
   assert.equal(await page.locator('.strip button').count(), 10);
   await page.getByRole('button', { name: 'Charli xcx, BRAT' }).click();
   await page.getByText('No. 1 in the critics’ 2024 ranking. You’ve played it 123 times.').waitFor();
   await page.goBack();
   await page.getByRole('heading', { name: 'Critics’ best albums of 2024' }).waitFor();
 });
-check('Diamond Jubilee has a plain cover and no clips', listening(), async (page, w, app) => {
+check('Diamond Jubilee has a plain cover and no songs', listening(), async (page, w, app) => {
   await open(page, app);
   await page.getByRole('button', { name: '2024', exact: true }).click();
   const pick = page.getByRole('button', { name: 'Cindy Lee, Diamond Jubilee' });
   assert.equal(await pick.locator('img').count(), 0);
   await pick.click();
-  await page.getByText(/no clips/).waitFor();
+  await page.getByText(/doesn’t have the songs/).waitFor();
   await page.getByRole('link', { name: 'AOTY ratings' }).waitFor();
 });
 {

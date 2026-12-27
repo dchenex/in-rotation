@@ -179,7 +179,7 @@ a:hover { color: var(--red); }
 .listening .top { align-items: center; }
 .listening .button.white, .listening .logo { flex: none; }
 .listening main { flex: 1; width: 100%; max-width: 1440px; margin: 0 auto; padding: 26px 40px; display: flex; flex-wrap: wrap; gap: 32px 52px; align-items: center; }
-.listening main a:not(.button):not(.itunes) { color: #fff; }
+.listening main a:not(.button) { color: #fff; }
 .turntable { flex: 1 1 460px; min-width: 0; max-width: 640px; margin: 0 auto; }
 /* The record stays in sight while a long album scrolls. */
 @media (min-width: 1001px) { .turntable { position: sticky; top: 26px; align-self: flex-start; } }
@@ -226,8 +226,6 @@ a:hover { color: var(--red); }
 .length { flex: none; width: 38px; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
 .links { margin-top: 12px; }
 .courtesy { margin-top: 12px; font-size: 13px; }
-.itunes { display: inline-block; margin-right: 6px; padding: 5px 12px; border: 1px solid #a6a6a6; border-radius: 6px; background: #000; color: #fff; font-weight: 600; text-decoration: none; }
-.itunes:hover { color: #fff; }
 .next { background: var(--board); color: var(--ink); }
 .next .strip { display: flex; gap: 18px; padding: 22px 40px 6px; overflow-x: auto; }
 .cover.mini { flex: none; width: 100px; }

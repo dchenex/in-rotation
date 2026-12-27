@@ -1,6 +1,7 @@
 // Opens the app in a real browser for the smoke tests, with a pretend internet:
 // every outside address is answered here, and an address nobody planned for fails the test.
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createServer } from '../../server.js';
 
@@ -15,15 +16,6 @@ export const NOW = new Date('2026-12-26T20:00:00Z'); // noon in Los Angeles
 export const HOUR = 3600000;
 
 const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
-/** Thirty silent seconds, so a clip stays on while a test looks around. */
-const CLIP = (() => {
-  const size = 8000 * 30, wav = Buffer.alloc(44 + size, 128);
-  wav.write('RIFF', 0); wav.writeUInt32LE(36 + size, 4); wav.write('WAVEfmt ', 8); wav.writeUInt32LE(16, 16);
-  wav.writeUInt16LE(1, 20); wav.writeUInt16LE(1, 22); wav.writeUInt32LE(8000, 24); wav.writeUInt32LE(8000, 28);
-  wav.writeUInt16LE(1, 32); wav.writeUInt16LE(8, 34); wav.write('data', 36); wav.writeUInt32LE(size, 40);
-  return wav;
-})();
-
 const json = body => ({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 export const answer = json;
 export const failure = { status: 503, headers: { 'access-control-allow-origin': '*' }, body: 'busy' };
@@ -36,7 +28,7 @@ export const album = (id, name, date = '2026-12-01', over = {}) => ({
 });
 export const song = (id, name, number, over = {}) => ({
   wrapperType: 'track', kind: 'song', trackId: id, trackName: name, artistId: 9000, artistName: 'Artist 1', discNumber: 1, trackNumber: number,
-  trackTimeMillis: 185000, previewUrl: `https://audio-ssl.itunes.apple.com/${id}.m4a`, ...over,
+  trackTimeMillis: 185000, ...over,
 });
 
 /**
@@ -46,15 +38,41 @@ export const song = (id, name, number, over = {}) => ({
 export function world(over = {}) {
   return {
     user: 'public', artists: [{ id: 1, name: 'Artist 1', plays: 1470, albums: [album(11, 'First Album')] }],
-    songs: {}, albums: [], popularity: {}, artistSongs: [], charts: {}, playedAlbums: [], search: [], deezer: { search: [], tracks: {} }, lookupFails: false, asked: [], ...over,
+    songs: {}, albums: [], popularity: {}, artistSongs: [], charts: {}, playedAlbums: [], search: [], deezer: { search: [], tracks: {} }, lookupFails: false, spotify: onSpotify('First Album', []), asked: [], ...over,
   };
 }
 
-async function respond(w, url) {
+/** What the pretend Spotify has of an album: the songs named, and a computer with Spotify open. */
+export const onSpotify = (title, names, over = {}) => ({
+  albums: [{ id: 'al1', uri: 'spotify:album:al1', name: title, total_tracks: names.length, artists: [{ name: 'Artist 1' }] }],
+  tracks: names.map((name, i) => ({ uri: `spotify:track:${name}`, name, duration_ms: 185000, disc_number: 1, track_number: i + 1 })),
+  devices: [{ id: 'pc', name: 'My PC', type: 'Computer', is_active: false }], on: null, told: [], ...over,
+});
+
+function respondSpotify(s, { pathname }, request) {
+  const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+  if (request.method() === 'OPTIONS') return { status: 204, headers };
+  if (pathname === '/api/token') return json({ access_token: 'pass', refresh_token: 'again', expires_in: 3600 });
+  if (pathname === '/v1/search') return s.down ? failure : json({ albums: { items: s.albums } });
+  if (pathname.endsWith('/tracks')) return json({ items: s.tracks, next: null });
+  if (pathname === '/v1/me/player/devices') return json({ devices: s.devices });
+  if (pathname === '/v1/me/player') return s.on ? json({ is_playing: true, item: s.tracks.find(track => track.uri === s.on) }) : { status: 204, headers };
+  if (s.refuses) return { status: 403, headers, body: '{}' };
+  if (pathname === '/v1/me/player/play') { s.on = request.postDataJSON().offset.uri; s.told.push(s.on); }
+  if (pathname === '/v1/me/player/pause') { s.on = null; s.told.push('pause'); }
+  return { status: 204, headers };
+}
+
+async function respond(w, url, request) {
   const { hostname, pathname, searchParams: q } = url;
   if (hostname === 'fonts.googleapis.com') return { status: 200, contentType: 'text/css', body: '' };
   if (hostname.endsWith('mzstatic.com')) return { status: 200, contentType: 'image/png', body: PIXEL };
-  if (hostname === 'audio-ssl.itunes.apple.com') return { status: 200, contentType: 'audio/wav', body: CLIP };
+  if (hostname === 'accounts.spotify.com' && pathname === '/authorize') { // you say yes at once
+    const back = new URL(q.get('redirect_uri'));
+    back.search = new URLSearchParams(w.spotify.saysNo ? { error: 'access_denied', state: q.get('state') } : { code: 'code', state: q.get('state') });
+    return { status: 302, headers: { location: back.href } };
+  }
+  if (hostname === 'accounts.spotify.com' || hostname === 'api.spotify.com') return respondSpotify(w.spotify, url, request);
   if (hostname === 'api.stats.fm') {
     if (w.user === 'down') return failure;
     if (w.user === 'missing') return { ...failure, status: 404 };
@@ -93,7 +111,7 @@ async function respond(w, url) {
 }
 
 /** Opens the page. Call `close` at the end: it fails the test if the page asked for anything unplanned. */
-export async function openPage(w, { username = 'dan', init, context: more } = {}) {
+export async function openPage(w, { username = 'dan', init, connected = true, context: more } = {}) {
   const server = createServer(fileURLToPath(new URL('../..', import.meta.url)));
   await new Promise(done => server.listen(0, '127.0.0.1', done));
   const home = `http://127.0.0.1:${server.address().port}/`;
@@ -105,13 +123,18 @@ export async function openPage(w, { username = 'dan', init, context: more } = {}
   page.on('pageerror', error => problems.push(`page error: ${error.message}`));
   await context.route('**/*', async route => {
     const url = new URL(route.request().url());
+    if (url.pathname === '/js/services/spotify.js') { // the tests pretend the app is registered
+      const code = await readFile(new URL('../../js/services/spotify.js', import.meta.url), 'utf8');
+      return route.fulfill({ contentType: 'text/javascript', body: code.replace(/CLIENT_ID = '.*?'/, "CLIENT_ID = 'tests'") });
+    }
     if (url.href.startsWith(home)) return route.continue();
     w.asked.push(url.href);
-    const reply = await respond(w, url);
+    const reply = await respond(w, url, route.request());
     if (!reply) { problems.push(`unplanned address: ${url.href}`); return route.abort(); }
     return route.fulfill(reply).catch(() => {});
   });
   await page.clock.install({ time: NOW });
+  if (connected) await page.addInitScript(until => window === window.top && localStorage.setItem('in-rotation:spotify', JSON.stringify({ access: 'pass', refresh: 'again', until })), NOW.getTime() + HOUR);
   if (init) await page.addInitScript(init);
   await page.goto(home);
   if (username) {

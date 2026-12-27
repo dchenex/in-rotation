@@ -1,0 +1,275 @@
+{
+ "items": [
+  {
+   "position": 1,
+   "streams": 1304,
+   "album": {
+    "id": 55949,
+    "name": "Hamilton (Original Broadway Cast Recording)",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/f3/99/31/f399318c-3f0d-bfd5-7a69-0b78b22a90df/075679921338.jpg/768x768bb.jpg",
+    "totalTracks": 46,
+    "releaseDate": 1443139200000,
+    "externalIds": {
+     "upc": "075679921338",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "1kCHru7uhxBUdzkm4gzRQc"
+     ],
+     "appleMusic": [
+      "1025210938"
+     ]
+    },
+    "artists": [
+     {
+      "id": 10334,
+      "name": "Lin-Manuel Miranda"
+     }
+    ]
+   }
+  },
+  {
+   "position": 2,
+   "streams": 1069,
+   "album": {
+    "id": 82239,
+    "name": "Blonde",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music115/v4/bb/45/68/bb4568f3-68cd-619d-fbcb-4e179916545d/BlondCover-Final.jpg/768x768bb.jpg",
+    "totalTracks": 17,
+    "releaseDate": 1471651200000,
+    "externalIds": {
+     "upc": "862160000302",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "1PDX0hMmsSdq122EupvNZF",
+      "3mH6qwIy9crq0I9YQbOuDf"
+     ],
+     "appleMusic": [
+      "1146195596"
+     ]
+    },
+    "artists": [
+     {
+      "id": 59218,
+      "name": "Frank Ocean"
+     }
+    ]
+   }
+  },
+  {
+   "position": 3,
+   "streams": 966,
+   "album": {
+    "id": 89836,
+    "name": "+",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/fb/cb/57/fbcb5772-7599-eebf-127b-9d3d2cd3f2d2/dj.uythtpry.jpg/768x768bb.jpg",
+    "totalTracks": 16,
+    "releaseDate": 1318118400000,
+    "externalIds": {
+     "upc": "825646658398",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "02pi98kE0nra0yBqCStzbC"
+     ],
+     "appleMusic": [
+      "518084901"
+     ]
+    },
+    "artists": [
+     {
+      "id": 8752,
+      "name": "Ed Sheeran"
+     }
+    ]
+   }
+  },
+  {
+   "position": 4,
+   "streams": 934,
+   "album": {
+    "id": 89191,
+    "name": "x (Deluxe Edition)",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Features124/v4/99/ac/50/99ac5005-1706-b3ce-95f0-b58f2f373dc5/dj.sagclawj.jpg/768x768bb.jpg",
+    "totalTracks": 16,
+    "releaseDate": 1403316000000,
+    "externalIds": {
+     "upc": "825646285884",
+     "ean": null,
+     "isrc": null,
+     "spotify": [],
+     "appleMusic": [
+      "858517827"
+     ]
+    },
+    "artists": [
+     {
+      "id": 8752,
+      "name": "Ed Sheeran"
+     }
+    ]
+   }
+  },
+  {
+   "position": 5,
+   "streams": 883,
+   "album": {
+    "id": 1816979,
+    "name": "Born and Raised",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music124/v4/89/80/51/8980516e-d89e-d04c-f47b-b3dce5c5e0c7/886443406315.jpg/768x768bb.jpg",
+    "totalTracks": 13,
+    "releaseDate": 1337306400000,
+    "externalIds": {
+     "upc": "886443406315",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "1J3NnUSKI1zhxhf6OcdE5F"
+     ],
+     "appleMusic": []
+    },
+    "artists": [
+     {
+      "id": 23626,
+      "name": "John Mayer"
+     }
+    ]
+   }
+  },
+  {
+   "position": 6,
+   "streams": 874,
+   "album": {
+    "id": 881640,
+    "name": "channel ORANGE",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music125/v4/04/f8/63/04f863fc-2852-604f-c910-a97ac069506b/12UMGIM40339.rgb.jpg/768x768bb.jpg",
+    "totalTracks": 17,
+    "releaseDate": 1325376000000,
+    "externalIds": {
+     "upc": "00602537117475",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "6vzH59tobnxE5WXMiqvBIx"
+     ],
+     "appleMusic": [
+      "1440765580"
+     ]
+    },
+    "artists": [
+     {
+      "id": 59218,
+      "name": "Frank Ocean"
+     }
+    ]
+   }
+  },
+  {
+   "position": 7,
+   "streams": 865,
+   "album": {
+    "id": 516036,
+    "name": "Because the Internet",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/28/a0/7a/28a07a5e-f81b-b2ca-d87a-49541f541e14/44003173460.jpg/768x768bb.jpg",
+    "totalTracks": 19,
+    "releaseDate": 1386633600000,
+    "externalIds": {
+     "upc": "044003173460",
+     "ean": null,
+     "isrc": null,
+     "spotify": [],
+     "appleMusic": []
+    },
+    "artists": [
+     {
+      "id": 58988,
+      "name": "Childish Gambino"
+     }
+    ]
+   }
+  },
+  {
+   "position": 8,
+   "streams": 860,
+   "album": {
+    "id": 19558435,
+    "name": "Two Star & The Dream Police",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music116/v4/d3/ea/e4/d3eae41a-be38-575d-7b07-3fc1c2e7142d/193436368681_FINALARTWORK.jpg/768x768bb.jpg",
+    "totalTracks": 12,
+    "releaseDate": 1707436800000,
+    "externalIds": {
+     "upc": "193436368681",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "6DlLdXBGCsSDPOV8R2pCl7",
+      "62xd4emBJXINuYl0RzfvO8"
+     ],
+     "appleMusic": [
+      "1726030992",
+      "1882613139"
+     ]
+    },
+    "artists": [
+     {
+      "id": 794510,
+      "name": "Mk.gee"
+     }
+    ]
+   }
+  },
+  {
+   "position": 9,
+   "streams": 756,
+   "album": {
+    "id": 11090797,
+    "name": "hypochondriac",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/aa/db/1d/aadb1d21-85f1-057a-f308-6f0ac84809dc/196589611031.jpg/768x768bb.jpg",
+    "totalTracks": 13,
+    "releaseDate": 1669939200000,
+    "externalIds": {
+     "upc": "196589611031",
+     "ean": null,
+     "isrc": null,
+     "spotify": [
+      "6XV76W17coHAKFdeyiGT08"
+     ],
+     "appleMusic": [
+      "1653651532"
+     ]
+    },
+    "artists": [
+     {
+      "id": 509119,
+      "name": "brakence"
+     }
+    ]
+   }
+  },
+  {
+   "position": 10,
+   "streams": 720,
+   "album": {
+    "id": 10067599,
+    "name": "Stick Season",
+    "image": "https://is1-ssl.mzstatic.com/image/thumb/Music112/v4/c7/16/c2/c716c2f0-f4b2-7215-64a7-b25b47900fd5/22UM1IM01116.rgb.jpg/768x768bb.jpg",
+    "totalTracks": 14,
+    "releaseDate": 1665705600000,
+    "externalIds": {
+     "upc": "00602448518996",
+     "ean": null,
+     "isrc": null,
+     "spotify": [],
+     "appleMusic": []
+    },
+    "artists": [
+     {
+      "id": 396,
+      "name": "Noah Kahan"
+     }
+    ]
+   }
+  }
+ ]
+}

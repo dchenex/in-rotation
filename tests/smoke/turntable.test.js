@@ -65,20 +65,25 @@ check('songs still play when popularity does not load', small({ popularity: 'dow
   await page.getByRole('button', { name: 'Play Alpha' }).click();
   await page.getByRole('button', { name: 'Stop Alpha' }).waitFor();
 });
-const motion = page => page.evaluate(() => ({ spin: getComputedStyle(document.querySelector('.grooves')).animationPlayState, name: getComputedStyle(document.querySelector('.grooves')).animationName, arm: getComputedStyle(document.querySelector('.arm')).transform }));
+const motion = page => page.evaluate(() => ({ spin: getComputedStyle(document.querySelector('.label')).animationPlayState, name: getComputedStyle(document.querySelector('.label')).animationName, arm: getComputedStyle(document.querySelector('.arm')).transform }));
 check('playing spins the record and moves the arm, one clip at a time', small(), async page => {
   await pick(page, 'First Album');
   await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
   const still = await motion(page);
   assert.equal(still.spin, 'paused');
-  await page.evaluate(() => { window.deck = document.querySelector('.grooves'); });
+  await page.evaluate(() => { window.deck = document.querySelector('.label'); });
   await page.getByRole('button', { name: 'Play Alpha' }).click();
   await page.getByRole('button', { name: 'Play Bravo' }).click();
   await page.getByText('Playing Bravo').waitFor();
-  await page.waitForFunction(() => getComputedStyle(document.querySelector('.arm')).transform !== 'none');
+  // Bravo is the second of six songs of one length, so it starts a sixth of the way in: 130 mm from the middle of a 148 mm record.
+  await page.waitForFunction(() => {
+    const box = one => document.querySelector(one).getBoundingClientRect(), middle = one => [box(one).x + box(one).width / 2, box(one).y + box(one).height / 2];
+    const [x, y] = middle('.needle'), [hubX, hubY] = middle('.record');
+    return Math.abs(Math.hypot(x - hubX, y - hubY) / (box('.record').width / 2) - 129 / 148) < .01;
+  });
   assert.equal((await motion(page)).spin, 'running');
   assert.equal(await page.getByRole('button', { name: /^Stop/ }).count(), 1);
-  assert.ok(await page.evaluate(() => window.deck === document.querySelector('.grooves')), 'the record was not redrawn');
+  assert.ok(await page.evaluate(() => window.deck === document.querySelector('.label')), 'the record was not redrawn');
   await page.getByRole('button', { name: 'Stop Bravo' }).click();
   assert.equal((await motion(page)).spin, 'paused');
 });

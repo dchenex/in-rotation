@@ -180,17 +180,31 @@ a:hover { color: var(--red); }
 .turntable { flex: 1 1 460px; min-width: 0; max-width: 640px; margin: 0 auto; }
 /* The record stays in sight while a long album scrolls. */
 @media (min-width: 1001px) { .turntable { position: sticky; top: 26px; align-self: flex-start; } }
-.deck { position: relative; aspect-ratio: 1.24; background: var(--yellow); border-radius: 18px; box-shadow: 0 14px 0 #d3a51a, 0 30px 40px rgba(0, 0, 0, .3); }
-.platter { position: absolute; left: 4%; top: 6%; height: 88%; aspect-ratio: 1; border-radius: 50%; background: #e2b220; }
-.record { position: absolute; left: 5.6%; top: 8%; height: 84%; aspect-ratio: 1; animation: drop .5s ease-out; }
-.grooves { position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, #161616 0 2px, #262626 2px 4px); animation: spin 2.4s linear infinite paused; }
-.playing .grooves { animation-play-state: running; }
-.grooves .picture { position: absolute; inset: 27%; border-radius: 50%; overflow: hidden; }
-.hole { position: absolute; inset: 48.6%; border-radius: 50%; background: #fff; }
-.pivot { position: absolute; right: 5%; top: 7%; width: 15%; aspect-ratio: 1; border-radius: 50%; background: var(--ink); }
-.arm { position: absolute; right: 7.5%; top: 11%; height: 66%; overflow: visible; transform-origin: 50% 5%; transition: transform .7s; }
-.playing .arm { transform: rotate(24deg); }
-.knob { position: absolute; right: 5%; bottom: 6%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: var(--red); }
+/* The record player. --u is one millimeter on the real one, so every part keeps its true size. deck.js sets the numbers. */
+.turntable { container-type: inline-size; }
+.deck { --u: calc(100cqw / var(--w)); position: relative; height: calc((var(--d) + 17) * var(--u)); }
+.deck > * { position: absolute; }
+.round { left: calc((var(--x) - var(--r)) * var(--u)); top: calc((var(--y) - var(--r)) * var(--u)); width: calc(2 * var(--r) * var(--u)); height: calc(2 * var(--r) * var(--u)); border-radius: 50%; }
+.body { inset: calc(8 * var(--u)) 0 0; border-radius: calc(9.5 * var(--u)); background: linear-gradient(#0000 95%, #fff5 95.3%, #0000 95.8%, #0003), #dba51c; box-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) #0008, 0 calc(14 * var(--u)) calc(20 * var(--u)) #0007; }
+.top-plate { inset: 0 0 calc(17 * var(--u)); border-radius: calc(9.5 * var(--u)); background: linear-gradient(158deg, #ffe27c, #ffd343 26%, #ffcc33 62%, #f1ba20); box-shadow: inset 0 1.5px 0 #ffffffa0, inset 0 0 0 1px #ffffff30, inset 0 calc(-1.4 * var(--u)) calc(1.4 * var(--u)) #0003, 0 1px 2px #000a; }
+.well { --r: 154.5; background: #c9971a; box-shadow: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) #0007, 0 1.5px 0 #ffffff66; }
+.platter { --r: 152; background: conic-gradient(from 20deg, #8d9097, #f4f5f7 9%, #a3a6ad 20%, #e6e7ea 31%, #83868d 45%, #eff0f2 58%, #9a9da4 70%, #f0f1f3 82%, #8d9097); box-shadow: 0 calc(3 * var(--u)) calc(5 * var(--u)) #0009, inset 0 0 0 1px #fff8; }
+.record { --r: var(--record); background: #111; box-shadow: 0 0 calc(1.4 * var(--u)) #000, calc(1.4 * var(--u)) calc(2 * var(--u)) calc(3.4 * var(--u)) #000a; animation: drop .5s ease-out; }
+.record > * { position: absolute; inset: 0; border-radius: 50%; }
+.wax { background: var(--rings), repeating-radial-gradient(circle closest-side, #0e0e0f 0 .45%, #232325 .75% .95%, #0e0e0f 1.25%); }
+/* A bare ring at the edge where the needle lands, and another around the label. */
+.wax::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(closest-side, #0b0b0c 41%, #0000 41.5% 97.5%, #121213 98% 99%, #3a3a3d 99.4%); }
+/* The label is a third of the record, as on a real one. */
+.record .label { inset: 33.1%; overflow: hidden; box-shadow: 0 0 0 1px #000; animation: spin 1.8s linear infinite paused; }
+.playing .label { animation-play-state: running; }
+.record .press { inset: 33.1%; background: linear-gradient(160deg, #ffffff30, #fff0 45%, #0000001f); box-shadow: inset 0 0 0 1px #0004, inset 0 0 calc(2.7 * var(--u)) #0004; }
+/* The room's light stays put while the record turns under it. */
+.sheen { mix-blend-mode: screen; background: conic-gradient(from 300deg, #0000 0 2%, #ffffff12 5%, #ffffff57 9%, #ffffff12 13%, #0000 17% 50%, #ffffff0d 54%, #ffffff3d 59%, #ffffff0d 64%, #0000 68%); mask: radial-gradient(closest-side, #0000 34.5%, #000 35.5% 98%, #0000 99%); }
+.spindle { --r: 3.6; background: radial-gradient(circle at 35% 30%, #fff, #c3c6cc 45%, #6b6e76); box-shadow: 0 0 0 1px #0008, calc(1.4 * var(--u)) calc(2 * var(--u)) calc(2 * var(--u)) #000a; }
+.arm-area { left: 0; top: 0; width: 100%; height: calc(var(--d) * var(--u)); overflow: visible; pointer-events: none; }
+.arm-shadow { filter: drop-shadow(3.5px 5.5px 3px #0007); }
+.arm { transform: rotate(5deg); transition: transform 1s cubic-bezier(.45, .05, .3, 1); }
+.playing .arm { transform: rotate(var(--turn)); }
 .now { min-height: 27px; margin-top: 32px; font-size: 18px; font-weight: 600; }
 .album { flex: 1 1 400px; min-width: 0; }
 .album h2 { font-size: 38px; line-height: 1.05; font-weight: 800; overflow-wrap: anywhere; }
@@ -235,5 +249,6 @@ a:hover { color: var(--red); }
 }
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
-  .playing .arm, .cover:hover { transform: none; }
+  .playing .arm { transform: rotate(5deg); }
+  .cover:hover { transform: none; }
 }

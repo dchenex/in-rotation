@@ -49,8 +49,9 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 **The turntable**
 
 - Picking an album, EP or single replaces the wall with a big turntable. The cover becomes the record’s label.
+- The turntable is a simplified drawing of a real one, the Pro-Ject Debut EVO 2 in yellow, at its real proportions. Daniel chose it on 27 December 2026 from a [mock-up](https://claude.ai/artifact/CCTgk74EN8MWVpo4M5PJU2) of three real players, because the first turntable “needs to represent something real”.
 - Beside it are the songs, with play buttons and popularity bars, and the AOTY, Spotify and Apple Music links. The iTunes badge and credit sit with the songs.
-- Playing a clip spins the record and moves the arm. Both stay still when the device asks for reduced motion.
+- Thin rings on the record separate the songs. Playing a clip spins the record and moves the arm to that song. Both stay still when the device asks for reduced motion.
 - The other albums stay on a shelf below, and “Back to the wall” returns to the same spot.
 
 **The style:** cobalt blue, white pegboard, yellow and red. The app name and shelf signs use the Shrikhand font, which Daniel picked for now. Everything else uses Archivo. Both are free on Google Fonts.

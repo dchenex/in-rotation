@@ -123,6 +123,7 @@ check('an out-of-date Apple id falls back to a search', small({ songs: { 11: () 
   check('a late answer for album A never shows under album B', w, async page => {
     await pick(page, 'First Album');
     await page.getByText('Finding the songs').waitFor();
+    assert.equal(await page.locator('.dots i').first().evaluate(one => getComputedStyle(one).animationName), 'dot');
     await pick(page, 'Second Album');
     await page.getByRole('button', { name: 'Play From B' }).waitFor();
     release();
@@ -207,4 +208,33 @@ check('“Not my artist” hides them until shown again', small(), async (page, 
     await page.waitForFunction(top => scrollY < top, start.top);
     assert.equal((await at()).left, 0);
   }, { context: { viewport: { width: 1280, height: 600 } } });
+}
+{
+  let release;
+  const gate = new Promise(done => { release = done; });
+  const w = small({ songs: { 11: async () => { await gate; return answer({ results: [album(11, 'First Album'), ...songs] }); } },
+    deezer: { search: [{ id: 5, title: 'First Album', artist: { name: 'Artist 1' } }], tracks: { 5: [{ title: 'Alpha', rank: 700000, duration: 185 }, { title: 'Bravo', rank: 300000, duration: 185 }] } } });
+  check('when Apple is slow, Deezer’s songs show first, and the clips follow', w, async (page, _, app) => {
+    await app.done();
+    await pick(page, 'First Album');
+    await page.waitForTimeout(200);
+    await page.clock.runFor(3100);
+    await page.getByText(/songs and bars are from Deezer for now\. Apple is slow/).waitFor();
+    assert.deepEqual(await names(page), ['Alpha★', 'Bravo']);
+    assert.equal(await page.locator('.bar').count(), 2);
+    release();
+    await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
+    assert.equal(await page.getByText(/for now/).count(), 0);
+  });
+}
+{
+  const w = small();
+  check('an album opened again is there at once, without asking Apple', w, async page => {
+    for (let i = 0; i < 2; i++) {
+      await pick(page, 'First Album');
+      await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
+      await page.getByRole('button', { name: 'Back to the wall' }).click();
+    }
+    assert.equal(w.asked.filter(url => url.includes('id=11&entity=song')).length, 1);
+  });
 }

@@ -184,3 +184,44 @@ test('findBarcode prefers the copy with the same title', async () => {
   assert.equal(new URL(asked[0]).searchParams.get('upc'), '6034');
   assert.equal(await setup(() => json({ results: [] })).api.findBarcode('1', 'X'), null);
 });
+// Holds every answer back until the test lets it go.
+function held() {
+  const open = new Map(), order = [];
+  const made = setup(url => { const id = url.searchParams.get('id'); order.push(id); return new Promise(done => open.set(id, () => done(json({ results: [] })))); });
+  return { ...made, order, let: async id => { open.get(id)(); await settle(); } };
+}
+test('slow answers to the check don’t hold up an album you open', async () => {
+  const { api, order } = held();
+  [1, 2, 3, 4].forEach(i => api.releasesFor([artist(i)], '2026-10-01'));
+  await settle();
+  api.album('99');
+  await settle();
+  assert.deepEqual(order, ['1', '2', '3', '99']);
+});
+test('the newest thing opened goes first, and albums you left are dropped', async () => {
+  const { api, order, let: finish } = held();
+  const dropped = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => api.album(id).catch(error => error));
+  const covers = ['h', 'i'].map(id => api.albumsById([id]));
+  await settle();
+  assert.equal(order.length, 5);
+  api.leaveAlbum();
+  api.album('open');
+  await finish('a');
+  await finish('b');
+  assert.deepEqual(order.slice(5), ['open', 'i'], 'covers are kept, albums f and g are not');
+  assert.ok(await dropped[6] instanceof AppleError);
+  await finish('c');
+  await Promise.all([finish('h'), covers]);
+});
+test('an album you left isn’t asked for again after a failure', async () => {
+  const { api, asked } = setup((url, n) => { if (n === 1) api.leaveAlbum(); return json({}, 503); });
+  await assert.rejects(api.album('1'), AppleError);
+  assert.equal(asked.length, 1);
+});
+test('says how long the limit still lasts', async () => {
+  const { api, clock } = setup(() => json({ results: [] }));
+  assert.equal(api.wait(), 0);
+  await Promise.all(Array.from({ length: 18 }, (_, i) => api.album(String(i))));
+  clock.t += 20000;
+  assert.equal(api.wait(), 40000);
+});

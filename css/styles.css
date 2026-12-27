@@ -220,6 +220,12 @@ a:hover { color: var(--red); }
 .cover.mini[aria-current] { transform: translateY(-10px); }
 .next .ledge { background-size: auto, 1400px 280px; }
 
+/* The dots light up one after another while the app is looking for something. */
+.dots i { font-style: normal; animation: dot 1.2s infinite both; }
+.dots i:nth-child(2) { animation-delay: .2s; }
+.dots i:nth-child(3) { animation-delay: .4s; }
+@keyframes dot { 0%, 70%, 100% { opacity: .15; } 30% { opacity: 1; } }
+
 @keyframes drop { from { transform: translateY(-40px); } }
 @keyframes spin { to { transform: rotate(360deg); } }
 

@@ -49,7 +49,8 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - Show an iTunes badge linking to the album, and "provided courtesy of iTunes", beside clips.
 - Text from outside goes on the page with `textContent`, never `innerHTML`.
 - Dates are `YYYY-MM-DD` strings. Take the first 10 characters of Apple's dates; never pass them through `Date`.
-- Apple allows about 20 lookups a minute. The queue in `js/services/apple.js` keeps to 18.
+- Apple allows about 20 lookups a minute. The queue in `js/services/apple.js` keeps to 18. What's on screen goes before the release check, newest first, and leaving an album drops its requests. If Apple takes over three seconds, the album shows Deezer's songs and bars until the clips arrive.
+- Any message about something still loading ends in `dots()` from `js/ui/parts.js`.
 - An Apple album belongs to the artist row it follows in the answer, not to its own `artistName`.
 - Every file starts with a short plain-words comment saying what it does and who uses it.
 - Unit tests never touch the network. Services take `fetchFn` as an option.

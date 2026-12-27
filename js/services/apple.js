@@ -6,10 +6,12 @@ import { normalize } from '../rules/text.js';
 const BASE = 'https://itunes.apple.com/';
 const MINUTE = 60000;
 const PER_MINUTE = 18;
-const SPARE = 2; // kept free for albums you open during a check
+const SPARE = 5; // kept free for what you open during a check
 const AT_ONCE = 3;
+const EXTRA = 2; // more at once for what you're looking at, so slow answers to the check can't hold it up
 const RETRY_AFTER = [5000, 15000];
 const TIMEOUT_MS = 45000;
+const URGENT_TIMEOUT_MS = 15000; // a small question, so a late answer is a lost one
 
 export class AppleError extends Error {}
 
@@ -25,50 +27,64 @@ export function createApple({
   let running = 0;
   let started = []; // when recent requests began
   let waiting = false;
+  let visit = 0; // goes up each time an album is left
+
+  /** When the last minute's requests began, oldest first. */
+  const lastMinute = time => (recent.get() ?? started).filter(start => start <= time && time - start < MINUTE);
 
   function pump() {
-    while (running < AT_ONCE && (urgent.length || usual.length)) {
+    while (running < AT_ONCE || (urgent.length && running < AT_ONCE + EXTRA)) {
+      if (!urgent.length && !usual.length) return;
       const time = now();
-      const starts = (recent.get() ?? started).filter(start => start <= time && time - start < MINUTE);
+      const starts = lastMinute(time);
       const line = urgent.length && starts.length < PER_MINUTE ? urgent
-        : usual.length && starts.length < PER_MINUTE - SPARE ? usual : null;
+        : usual.length && running < AT_ONCE && starts.length < PER_MINUTE - SPARE ? usual : null;
       if (!line) {
-        if (waiting) return;
+        if (waiting || running >= AT_ONCE && !urgent.length) return;
         waiting = true;
         sleep(starts[0] + MINUTE - time).then(() => { waiting = false; pump(); });
         return;
       }
       started = [...starts, time];
       recent.set(started);
-      run(line.shift());
+      run(line === urgent ? urgent.pop() : usual.shift()); // the newest thing you opened goes first
     }
   }
 
   async function run(job) {
     running += 1;
     try {
-      job.done(await fetchJson(job.url));
+      job.done(await fetchJson(job.url, job.line === urgent ? URGENT_TIMEOUT_MS : TIMEOUT_MS));
     } catch {
       const delay = RETRY_AFTER[job.tries++];
       if (delay === undefined) job.fail(new AppleError("Apple's catalog didn't answer"));
-      else sleep(delay).then(() => { job.line.unshift(job); pump(); });
+      else sleep(delay).then(() => {
+        if (job.album && job.visit !== visit) { job.fail(left()); return; }
+        if (job.line === urgent) urgent.push(job); else usual.unshift(job);
+        pump();
+      });
     }
     running -= 1;
     pump();
   }
 
-  async function fetchJson(url) {
-    const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+  const left = () => new AppleError('You left this album before its turn came');
+
+  async function fetchJson(url, patience = TIMEOUT_MS) {
+    const response = await fetchFn(url, { signal: AbortSignal.timeout(patience) });
     if (!response.ok) throw new Error(`status ${response.status}`);
     return response.json(); // when Apple is overloaded it answers with something that isn't JSON
   }
 
   function ask(path, params, line = usual, extra = {}) {
     return new Promise((done, fail) => {
-      line.push({ url: `${BASE}${path}?${new URLSearchParams(params)}`, done, fail, tries: 0, line, ...extra });
+      line.push({ url: `${BASE}${path}?${new URLSearchParams(params)}`, done, fail, tries: 0, line, visit, ...extra });
       pump();
     }).then(answer => answer?.results ?? []);
   }
+
+  /** For the open album. These are dropped when you leave it. */
+  const askForAlbum = (path, params) => ask(path, params, urgent, { album: true });
 
   // --- Reading the answers ---
   const isAlbum = row => row.wrapperType === 'collection';
@@ -97,6 +113,21 @@ export function createApple({
   const recentAlbums = (ids, limit) => ask('lookup', { id: ids.join(','), entity: 'album', limit, sort: 'recent' });
 
   return {
+    /** Drops what's still in line for the album you just left, so the next one doesn't wait behind it. */
+    leaveAlbum() {
+      visit += 1;
+      for (const job of urgent.filter(one => one.album)) {
+        urgent.splice(urgent.indexOf(job), 1);
+        job.fail(left());
+      }
+    },
+
+    /** How long, in milliseconds, before Apple's limit lets the next request go. */
+    wait() {
+      const time = now(), starts = lastMinute(time);
+      return starts.length < PER_MINUTE ? 0 : starts[starts.length - PER_MINUTE] + MINUTE - time;
+    },
+
     /**
      * Everything these artists released on or after `since`, upcoming releases included.
      * `incomplete` lists the keys of artists who may have more that Apple didn't give us.
@@ -130,13 +161,13 @@ export function createApple({
 
     /** The names of an artist's songs, up to 200. Apple puts the well-known ones first, though it doesn't promise to. */
     async artistSongs(artistId) {
-      const rows = await ask('lookup', { id: artistId, entity: 'song', limit: 200 }, urgent);
+      const rows = await askForAlbum('lookup', { id: artistId, entity: 'song', limit: 200 });
       return rows.filter(row => row.kind === 'song').map(row => row.trackName ?? '');
     },
 
     /** One album with its songs and Apple's id for its artist, or null if Apple doesn't have it. */
     async album(id) {
-      const rows = await ask('lookup', { id, entity: 'song', limit: 200 }, urgent);
+      const rows = await askForAlbum('lookup', { id, entity: 'song', limit: 200 });
       const album = rows.find(isAlbum);
       if (!album) return null;
       const songs = rows.filter(row => row.kind === 'song').map(row => ({
@@ -161,25 +192,25 @@ export function createApple({
     async findAlbum(artistName, title, artistIds = [], except = null) {
       const same = (a, b) => normalize(cleanTitle(a)) === normalize(cleanTitle(b));
       const fromArtists = async ids => {
-        const own = (await ask('lookup', { id: ids.join(','), entity: 'album', limit: 200 }, urgent))
+        const own = (await askForAlbum('lookup', { id: ids.join(','), entity: 'album', limit: 200 }))
           .filter(row => isAlbum(row) && String(row.collectionId) !== except && same(row.collectionName ?? '', title));
         const best = own.find(row => row.collectionExplicitness === 'explicit') ?? own[0];
         return best ? String(best.collectionId) : null;
       };
       const known = artistIds.length ? await fromArtists(artistIds) : null;
       if (known) return known;
-      const rows = await ask('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 }, urgent);
+      const rows = await askForAlbum('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 });
       const match = rows.find(row => same(row.artistName ?? '', artistName) && same(row.collectionName ?? '', title));
       if (match) return String(match.collectionId);
       if (artistIds.length) return null;
       // The search misses many new albums, but the artist's own list has them. Several artists can share a name.
-      const people = (await ask('search', { term: artistName, entity: 'musicArtist', limit: 10 }, urgent)).filter(row => normalize(row.artistName ?? '') === normalize(artistName));
+      const people = (await askForAlbum('search', { term: artistName, entity: 'musicArtist', limit: 10 })).filter(row => normalize(row.artistName ?? '') === normalize(artistName));
       return people.length ? fromArtists(people.map(row => row.artistId)) : null;
     },
 
     /** Apple's id for the album with this barcode number, or null. Several copies can share one, so the same title wins. */
     async findBarcode(barcode, title) {
-      const rows = (await ask('lookup', { upc: barcode }, urgent)).filter(isAlbum);
+      const rows = (await askForAlbum('lookup', { upc: barcode })).filter(isAlbum);
       const match = rows.find(row => normalize(cleanTitle(row.collectionName ?? '')) === normalize(title)) ?? rows[0];
       return match ? String(match.collectionId) : null;
     },

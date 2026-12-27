@@ -2,14 +2,14 @@
 // The box itself is in the header, in parts.js. app.js does the looking up.
 import { h } from './dom.js';
 import { signed } from './months.js';
-import { frame } from './parts.js';
+import { dots, frame } from './parts.js';
 
 const year = date => date.slice(0, 4);
 
 export function renderSearch(state, actions) {
   const { search: { text, status, releases, from } } = state;
   return frame(state, actions,
-    status === 'loading' && h('p', { role: 'status' }, 'Searching…'),
+    status === 'loading' && h('p', { role: 'status' }, 'Searching', dots()),
     status === 'short' && h('p', { role: 'status' }, 'Keep typing an artist or album'),
     status === 'failed' && h('div', { class: 'status', role: 'status' }, h('p', { class: 'notice' }, 'The search isn’t answering. ',
       h('button', { class: 'button line', 'data-key': 'search-again', onClick: actions.searchAgain }, 'Try again'))),

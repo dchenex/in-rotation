@@ -4,7 +4,7 @@ import { aotyLink, openBeside, spotifyLink } from '../links.js';
 import { favorites } from '../rules/songs.js';
 import { count, longDate } from '../rules/text.js';
 import { h, replaceContent, svg } from './dom.js';
-import { cover, ledge, picture } from './parts.js';
+import { cover, dots, ledge, picture } from './parts.js';
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const icon = shape => svg('svg', { 'aria-hidden': 'true', width: 14, height: 14, viewBox: '0 0 14 14' }, svg('path', { d: shape, fill: 'currentColor' }));
@@ -24,7 +24,7 @@ function songRow(song, { playing, popularity, scores }, starred, actions) {
 /** Where the popularity marks come from, or why there are none. */
 function popularityNote({ popularity, songs }) {
   if (songs.length < 2) return '';
-  if (popularity === 'loading') return 'Finding the popular songs…';
+  if (popularity === 'loading') return ['Finding the popular songs', dots()];
   if (popularity === 'down') return 'Song popularity didn’t load.';
   if (popularity === 'statsfm') return 'Bars show each song’s Spotify popularity score, from stats.fm. Stars mark the top songs.';
   if (popularity === 'deezer') return 'Bars show how popular each song is on Deezer, because Spotify doesn’t have a score for every song here yet. Stars mark the top songs.';
@@ -32,10 +32,20 @@ function popularityNote({ popularity, songs }) {
   return 'There are no popularity scores for these songs yet, so there are no bars.';
 }
 
+/** What's happening while Apple hasn't given the songs. `wait` is null at first, then how long its limit still lasts. */
+function slowNote({ wait, songs }) {
+  if (wait === null) return 'Finding the songs';
+  const why = wait > 0 ? `Apple only takes about 20 requests a minute, so the clips need about ${Math.ceil(wait / 10000) * 10} more seconds`
+    : 'Apple is slow to answer, so the clips aren’t here yet';
+  return songs.length ? `These songs and bars are from Deezer for now. ${why}` : why;
+}
+
 function songPart(state, actions) {
   const { load, songs, scores, popularity, playing, clipFailed, release, today } = state;
-  if (load === 'loading') return [h('p', { role: 'status' }, 'Finding the songs…')];
-  if (load === 'failed') return [h('p', { role: 'status' }, 'Apple’s catalog isn’t answering. ', h('button', { class: 'button white', 'data-key': 'load-again', onClick: actions.loadAgain }, 'Try again'))];
+  // Until Apple answers there are no clips, but Deezer may have given the names and bars.
+  const early = songs.length > 0 && h('ol', { class: 'songs' }, songs.map(song => songRow(song, state, favorites(songs, scores), actions)));
+  if (load === 'loading') return [h('p', { class: 'order', role: 'status' }, slowNote(state), dots()), early].filter(Boolean);
+  if (load === 'failed') return [h('p', { class: 'order', role: 'status' }, 'Apple’s catalog isn’t answering. ', h('button', { class: 'button white', 'data-key': 'load-again', onClick: actions.loadAgain }, 'Try again')), early].filter(Boolean);
   if (!songs.length) return [h('p', { role: 'status' }, release.date > today ? 'This isn’t out yet, so there are no clips.' : 'Apple’s catalog doesn’t have the songs, so there are no clips.')];
   const starred = ['statsfm', 'deezer', 'apple'].includes(popularity) ? favorites(songs, scores) : new Set();
   const link = state.appleUrl;

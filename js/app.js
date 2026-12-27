@@ -12,6 +12,7 @@ import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
 import { renderAllReleases } from './ui/all-releases.js';
 import { renderBestOf } from './ui/best-of.js';
+import { renderComing } from './ui/coming.js';
 import { focusKey, replaceContent } from './ui/dom.js';
 import { renderSetup } from './ui/setup.js';
 import { renderTurntable, updateTurntable } from './ui/turntable.js';
@@ -37,14 +38,14 @@ const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
 
-const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best by year' }];
+const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'coming', name: 'Coming up' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best by year' }];
 
 const state = {
   screen: store.settings.username ? 'shop' : 'setup', // or 'turntable'
   tab: 'mine',
   setup: { name: store.settings.username, looking: false, reason: null, canCancel: false },
   check: null,        // the latest news from the release check
-  type: 'all',        // which type My artists shows
+  types: { mine: 'all', coming: 'all' }, // which type each of these tabs shows
   more: {},           // how many covers each shelf shows, once "Show more" is pressed
   specialOpen: false, // whether the reissues are showing
   open: null,         // the album on the turntable
@@ -67,8 +68,9 @@ function draw() {
   const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo };
   if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
   if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
-  replaceContent(root, renderWall({
-    ...shared, check: state.check, username: store.settings.username, type: state.type,
+  const render = state.tab === 'coming' ? renderComing : renderWall;
+  replaceContent(root, render({
+    ...shared, check: state.check, username: store.settings.username, type: state.types[state.tab],
     hidden: person().get('hidden', []), saving: store.working(), specialOpen: state.specialOpen,
   }, shopActions));
 }
@@ -149,7 +151,7 @@ const shopActions = {
   },
   checkAgain() { checker.start({ username: store.settings.username, force: true }); },
   retry() { checker.retry(); focusKey(root, 'again'); },
-  pickType(type) { state.type = type; draw(); },
+  pickType(type) { state.types[state.tab] = type; draw(); },
   toggleSpecial() { state.specialOpen = !state.specialOpen; draw(); },
   showMore(key, shown, step, list) {
     state.more[key] = shown + step;
@@ -332,7 +334,7 @@ export function openAlbum(release, shelf, line) {
     load: 'loading', popularity: 'none', scores: new Map(),
     leaving: false, playing: null, clipFailed: false,
     // Charts match your artists by name alone, so hiding from there could hide the wrong one.
-    canHide: state.tab === 'mine' && Boolean(release.artistKey), songs: [],
+    canHide: ['mine', 'coming'].includes(state.tab) && Boolean(release.artistKey), songs: [],
     appleUrl: release.appleUrl, copyright: release.copyright, today: today(),
   };
   replaceContent(root, renderTurntable(state.open, tableActions));

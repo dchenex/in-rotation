@@ -1,4 +1,5 @@
-// Draws the My artists tab: the status line, new albums, earlier and upcoming ones, singles and reissues.
+// Draws the My artists tab: the status line, new and earlier albums, singles and reissues.
+// coming.js borrows the status line and the type picker.
 // app.js calls it with everything it needs and swaps the result onto the page.
 import { withoutHidden } from '../rules/releases.js';
 import { groupReleases } from '../rules/visits.js';
@@ -10,7 +11,7 @@ import { frame, shelf } from './parts.js';
 const TYPES = [['all', 'All'], ['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles']];
 const NOUN = { all: 'album', album: 'album', ep: 'EP', single: 'single' };
 
-function statusLine(state, actions) {
+export function statusLine(state, actions) {
   const { check, username, saving } = state;
   const { status, checked, total, unchecked, savedArtistsFrom } = check;
   const n = total.toLocaleString('en-US');
@@ -32,6 +33,13 @@ function statusLine(state, actions) {
     !saving && h('p', { class: 'notice' }, 'This browser won’t let the page save anything, so it can’t remember this visit.'));
 }
 
+/** One choice at a time: All, Albums, EPs or Singles, each with its count. */
+export const typePicker = (type, counts, actions) => h('div', { class: 'pick', role: 'group', 'aria-label': 'Show' }, TYPES.map(([id, name]) =>
+  h('button', { 'aria-pressed': String(id === type), 'data-key': `type-${id}`, onClick: () => actions.pickType(id) },
+    name, ' ', h('small', {}, counts[id].toLocaleString('en-US')))));
+
+export const typeName = type => TYPES.find(([id]) => id === type)[1];
+
 export function renderWall(state, actions) {
   const { check, type, hidden, today, more, specialOpen } = state;
   const hiddenKeys = new Set(hidden.map(artist => artist.key));
@@ -50,23 +58,19 @@ export function renderWall(state, actions) {
   const nothingNew = check.status === 'done' && !first && !check.unchecked.length && !groups.anyNew;
   const newComing = first ? 0 : groups.coming.filter(release => check.found[release.seenKey]?.visit === check.visit.id).length;
   const since = shortDate(first ? addDays(today, -90) : localDate(new Date(check.visit.previousEnd)));
-  const freshCounts = [groups.fresh.length && count(groups.fresh.length, `new ${NOUN[type]}`), fresh.length && count(fresh.length, 'new single or EP', 'new singles and EPs'), newComing && count(newComing, 'new upcoming release')].filter(Boolean);
+  const freshCounts = [groups.fresh.length && count(groups.fresh.length, `new ${NOUN[type]}`), fresh.length && count(fresh.length, 'new single or EP', 'new singles and EPs')].filter(Boolean);
   const { items, newCount } = groups.special;
   const specialCount = !first && newCount ? `${items.length}, ${newCount} new` : items.length;
 
   return frame(state, actions,
     statusLine(state, actions),
-    h('div', { class: 'pick', role: 'group', 'aria-label': 'Show' }, TYPES.map(([id, name]) =>
-      h('button', { 'aria-pressed': String(id === type), 'data-key': `type-${id}`, onClick: () => actions.pickType(id) },
-        name, ' ', h('small', {}, groups.counts[id].toLocaleString('en-US'))))),
+    typePicker(type, groups.counts, actions),
     nothingNew ? h('p', { class: 'lead' }, 'Nothing new since your last visit')
       : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}, newest first.`),
-    check.status === 'done' && type !== 'all' && !groups.counts[type] && h('p', { class: 'lead' }, `No ${TYPES.find(([id]) => id === type)[1]} from the last 90 days`),
+    newComing > 0 && h('p', {}, h('button', { class: 'link', 'data-key': 'new-coming', onClick: () => actions.openTab('coming') }, count(newComing, 'new upcoming release'))),
+    check.status === 'done' && type !== 'all' && !groups.counts[type] && h('p', { class: 'lead' }, `No ${typeName(type)} from the last 90 days`),
     shelfOf(`fresh-${type}`, groups.fresh, { small: singles, title: first ? 'The last 90 days' : 'New arrivals' }),
-    (groups.coming.length > 0 || groups.earlier.length > 0) && h('section', {},
-      h('h2', { class: 'sign' }, groups.earlier.length ? 'Earlier and coming up' : 'Coming up'),
-      shelfOf(`coming-${type}`, groups.coming, { small: true, label: groups.earlier.length > 0 && 'Coming up' }),
-      shelfOf(`earlier-${type}`, groups.earlier, { small: true, label: groups.coming.length > 0 && 'Earlier' })),
+    shelfOf(`earlier-${type}`, groups.earlier, { small: true, title: 'Earlier' }),
     (fresh.length > 0 || old.length > 0) && h('section', {},
       h('h2', { class: 'sign' }, fresh.length && !first ? 'New singles and EPs' : 'Singles and EPs'),
       shelfOf('singles', fresh, { small: true }),

@@ -71,9 +71,10 @@ test('picking singles or EPs puts them on the main shelves, old ones under earli
   const g = group([rel('old', { type: 'single' }), rel('new', { type: 'single' })], { old: 1 }, 'single');
   assert.deepEqual([ids(g.fresh), ids(g.earlier), g.singles.earlier.length], [['new'], ['old'], 0]);
 });
-test('counts cover every type whatever is picked, but not special ones', () => {
+test('counts cover every type whatever is picked, with coming ones apart, but not special ones', () => {
   const g = group([rel('a'), rel('b', { type: 'single' }), rel('c', { type: 'single', date: '2027-01-01' }), rel('s', { special: true })], { a: 1 }, 'ep');
-  assert.deepEqual(g.counts, { all: 3, album: 1, ep: 0, single: 2 });
+  assert.deepEqual(g.counts, { all: 2, album: 1, ep: 0, single: 1 });
+  assert.deepEqual(g.comingCounts, { all: 1, album: 0, ep: 0, single: 1 });
   assert.equal(g.anyNew, true);
   assert.equal(group([rel('a')], { a: 1 }).anyNew, false);
 });

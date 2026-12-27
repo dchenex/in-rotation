@@ -1,4 +1,4 @@
-// The pieces the three tabs share: the header, a record, and the walnut shelf with its brass label frames.
+// The pieces the tabs share: the header, a record, and the walnut shelf with its brass label frames.
 import { shortDate } from '../rules/text.js';
 import { h } from './dom.js';
 

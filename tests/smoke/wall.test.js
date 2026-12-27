@@ -37,8 +37,8 @@ check('the next visit has new arrivals, and earlier ones below', world(), async 
   const shelf = name => page.locator('section', { has: heading(page, name) });
   await shelf('New arrivals').getByText('Second Album').waitFor();
   assert.equal(await shelf('New arrivals').getByText('First Album').count(), 0);
-  await shelf('Earlier and coming up').getByText('First Album').waitFor();
-  await shelf('Earlier and coming up').getByText('Coming Album').waitFor();
+  await shelf('Earlier').getByText('First Album').waitFor();
+  assert.equal(await page.getByText('Coming Album').count(), 0);
 });
 check('titles with HTML characters show exactly as written', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, '<THIS IS FOR> WORLD TOUR FINALE'), album(2, '<img src=x onerror=alert(1)>')] }] }), async (page, w, app) => {
   await app.done();
@@ -132,8 +132,9 @@ check('a new upcoming album is not “nothing new”', world(), async (page, w, 
   w.artists[0].albums.push(album(13, 'Coming Album', '2027-01-15'));
   await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
   await page.reload(); await app.done();
-  await page.getByText(/1 new upcoming release/).waitFor();
   assert.equal(await page.getByText('Nothing new since your last visit').count(), 0);
+  await page.getByRole('button', { name: '1 new upcoming release' }).click();
+  await page.getByText('Coming Album').waitFor();
 });
 check('says when nothing is new', world(), async (page, w, app) => {
   await app.done();

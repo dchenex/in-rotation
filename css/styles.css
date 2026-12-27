@@ -1,0 +1,11 @@
+/* Every color, size and layout in the app. The look comes from docs/mockup/chosen-look.dc.html. */
+:root {
+  --cobalt: #1c3fd0;
+  --cobalt-dark: #142f9e;
+  --yellow: #ffd23e;
+  --red: #d8321c;
+  --ink: #14162a;
+  --board: #f3f3ee;
+  --dots: #d5d5cd;
+  --sign: Shrikhand, serif;
+}

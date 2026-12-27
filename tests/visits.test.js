@@ -23,7 +23,14 @@ test('an album is new only in the visit that found it', () => {
 test('an upcoming album becomes new again once it is out', () => {
   let found = recordFound({}, [{ ...album, date: '2026-12-30' }], 1, '2026-12-26');
   found = recordFound(found, [{ ...album, date: '2026-12-30' }], 2, '2026-12-30');
-  assert.deepEqual(found[album.seenKey], { visit: 2, out: true });
+  assert.deepEqual(found[album.seenKey], { visit: 2, out: true, date: '2026-12-30' });
+});
+test('a release of the same name long after is new', () => {
+  let found = recordFound({}, [album], 1, TODAY);
+  found = recordFound(found, [{ ...album, date: '2026-12-20' }], 2, TODAY);
+  assert.equal(found[album.seenKey].visit, 1);
+  found = recordFound(found, [{ ...album, date: '2027-12-01' }, album], 3, '2027-12-02');
+  assert.equal(found[album.seenKey].visit, 3);
 });
 test('recordFound returns a new object', () => {
   const before = {};

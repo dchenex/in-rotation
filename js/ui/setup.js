@@ -2,7 +2,7 @@
 // app.js shows it on a first visit, after "change", or when stats.fm refuses the name.
 import { h } from './dom.js';
 
-function problem(reason, name) {
+export function problem(reason, name) {
   if (reason === 'not-found') return `stats.fm has no one called “${name}”. Check the spelling, or copy the name from your profile’s address.`;
   if (reason === 'private') return `“${name}” is private. On stats.fm, open Settings, then Privacy, and turn on Profile and Top artists. Then try again.`;
   return 'stats.fm isn’t answering right now. Try again in a few minutes.';

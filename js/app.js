@@ -26,7 +26,8 @@ let storage = null;
 try { storage = window.localStorage; } catch { /* blocked: the store remembers until the page closes */ }
 const store = createStore(storage);
 const statsfm = createStatsfm();
-const apple = createApple();
+const appleTimes = store.cache('apple', 60 * 1000);
+const apple = createApple({ recent: { get: () => appleTimes.get('times'), set: times => appleTimes.set('times', times) } });
 const lastfm = createLastfm({ cache: store.cache('listeners', DAY) });
 const audio = new Audio();
 window.inRotationAudio = audio; // handy in the browser's console, and for the smoke tests
@@ -92,7 +93,8 @@ const setupActions = {
 /** Hears every step of a check. */
 function onCheck(check) {
   const { setup } = state;
-  if (check.status === 'failed') {
+  // A new name that fails goes back to the first screen. A name with saved releases keeps its wall, with a note.
+  if (check.status === 'failed' && (setup.looking || !person().get('results', null))) {
     leaveTurntable();
     state.screen = 'setup';
     state.setup = { ...setup, looking: false, reason: check.error.reason ?? 'down' };
@@ -144,7 +146,7 @@ const shopActions = {
     focusKey(root, 'username');
   },
   checkAgain() { checker.start({ username: store.settings.username, force: true }); },
-  retry() { checker.retry(); },
+  retry() { checker.retry(); focusKey(root, 'again'); },
   toggleType(type) {
     const { show } = store.settings;
     store.saveSettings({ show: { ...show, [type]: !show[type] } });
@@ -200,7 +202,8 @@ async function loadCharts() {
 
 function chartView() {
   const { charts, genre } = state;
-  const artists = person().get('artists', null)?.list ?? [];
+  const hidden = new Set(person().get('hidden', []).map(artist => artist.key));
+  const artists = (person().get('artists', null)?.list ?? []).filter(artist => !hidden.has(artist.key));
   const overall = charts.lists.get(genre) ?? [];
   const genres = genre === null ? new Map([...charts.lists].filter(([id]) => id !== null)) : new Map();
   return {
@@ -309,7 +312,9 @@ export function openAlbum(release, shelf, line) {
     release, fullShelf: shelf, shelf: shelf.slice(from, from + STRIP),
     line: typeof line === 'function' ? line(release) : line ?? playsLine(release), lineFor: line,
     load: 'loading', ranking: rankSongs([], new Map()), popularity: 'no-key',
-    playing: null, clipFailed: false, showAll: false, songs: [],
+    leaving: false, playing: null, clipFailed: false,
+    // Charts match your artists by name alone, so hiding from there could hide the wrong one.
+    canHide: state.tab === 'mine' && Boolean(release.artistKey), showAll: false, songs: [],
     appleUrl: release.appleUrl, copyright: release.copyright, today: today(),
   };
   replaceContent(root, renderTurntable(state.open, tableActions));
@@ -373,8 +378,15 @@ function loadPopularity() {
 
 player.onChange(({ songId, failed }) => { if (state.open) updateOpen({ playing: songId, clipFailed: failed }); });
 
+/** Back through the browser's history, once: a second click must not leave the app. */
+function leave() {
+  if (state.open.leaving) return;
+  state.open.leaving = true;
+  history.back();
+}
+
 const tableActions = {
-  back: () => history.back(),
+  back: leave,
   open: release => openAlbum(release, state.open.fullShelf, state.open.lineFor),
   play: song => player.toggle(song),
   toggleAll: () => updateOpen({ showAll: !state.open.showAll }),
@@ -388,7 +400,7 @@ const tableActions = {
     const { artistKey, artistName } = state.open.release;
     const hidden = person().get('hidden', []).filter(artist => artist.key !== artistKey);
     person().set('hidden', [...hidden, { key: artistKey, name: artistFor(artistKey)?.name ?? artistName }]);
-    history.back();
+    leave();
   },
 };
 
@@ -403,7 +415,7 @@ window.addEventListener('popstate', () => {
   state.screen = 'shop';
   draw();
   window.scrollTo(0, state.place.top);
-  focusKey(root, state.place.key);
+  if (!focusKey(root, state.place.key)) focusKey(root, `tab-${state.tab}`);
 });
 
 // --- Start ---

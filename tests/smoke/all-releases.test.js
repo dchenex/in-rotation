@@ -41,6 +41,7 @@ check('albums open on the turntable, with plays for your own artists', world({ c
   await app.done(); await open(page);
   await page.getByRole('button', { name: 'Artist 1, Autumn' }).click();
   await page.getByText('You’ve played Artist 1 1,470 times. Your #1.').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Not my artist' }).count(), 0);
   await page.goBack();
   await page.getByRole('heading', { name: 'Out this week' }).waitFor();
   await page.getByRole('button', { name: 'Someone, Big One' }).click();

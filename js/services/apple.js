@@ -6,6 +6,7 @@ import { normalize } from '../rules/text.js';
 const BASE = 'https://itunes.apple.com/';
 const MINUTE = 60000;
 const PER_MINUTE = 18;
+const SPARE = 2; // kept free for albums you open during a check
 const AT_ONCE = 3;
 const RETRY_AFTER = [5000, 15000];
 const TIMEOUT_MS = 45000;
@@ -16,25 +17,30 @@ export function createApple({
   fetchFn = (...args) => fetch(...args),
   sleep = ms => new Promise(done => setTimeout(done, ms)),
   now = () => Date.now(),
+  recent = { get: () => null, set: () => {} }, // remembers request times, so a reload keeps to the limit too
 } = {}) {
   // --- The queue ---
   const urgent = []; // someone is waiting for this on screen
   const usual = [];  // part of the release check
-  let starts = [];   // when recent requests began
   let running = 0;
+  let started = []; // when recent requests began
   let waiting = false;
 
   function pump() {
-    while (!waiting && running < AT_ONCE && (urgent.length || usual.length)) {
+    while (running < AT_ONCE && (urgent.length || usual.length)) {
       const time = now();
-      starts = starts.filter(start => time - start < MINUTE);
-      if (starts.length >= PER_MINUTE) {
+      const starts = (recent.get() ?? started).filter(start => start <= time && time - start < MINUTE);
+      const line = urgent.length && starts.length < PER_MINUTE ? urgent
+        : usual.length && starts.length < PER_MINUTE - SPARE ? usual : null;
+      if (!line) {
+        if (waiting) return;
         waiting = true;
         sleep(starts[0] + MINUTE - time).then(() => { waiting = false; pump(); });
         return;
       }
-      starts.push(time);
-      run(urgent.shift() ?? usual.shift());
+      started = [...starts, time];
+      recent.set(started);
+      run(line.shift());
     }
   }
 
@@ -91,20 +97,28 @@ export function createApple({
   const recentAlbums = (ids, limit) => ask('lookup', { id: ids.join(','), entity: 'album', limit, sort: 'recent' });
 
   return {
-    /** Everything these artists released on or after `since`, upcoming releases included. */
+    /**
+     * Everything these artists released on or after `since`, upcoming releases included.
+     * `incomplete` lists the keys of artists who may have more that Apple didn't give us.
+     */
     async releasesFor(artists, since) {
-      const owners = new Map(artists.flatMap(artist => artist.appleIds.map(id => [id, artist])));
+      const owners = new Map(); // Apple id -> artists. stats.fm can give two artists one id.
+      for (const artist of artists) for (const id of artist.appleIds) owners.set(id, [...(owners.get(id) ?? []), artist]);
       const lists = byAppleArtist(await recentAlbums([...owners.keys()], 10));
       const isRecent = row => (row.releaseDate ?? '').slice(0, 10) >= since;
 
       // Ten recent albums may mean there are more. Apple's order isn't strict, so allow two strays.
-      const maybeMore = [...lists].filter(([, rows]) => rows.length >= 10 && rows.filter(isRecent).length >= 8);
+      const maybeMore = [...lists].filter(([id, rows]) => owners.has(id) && rows.length >= 10 && rows.filter(isRecent).length >= 8);
+      const incomplete = [];
       await Promise.all(maybeMore.map(async ([id]) => {
-        lists.set(id, byAppleArtist(await recentAlbums([id], 200)).get(id) ?? lists.get(id));
+        try {
+          lists.set(id, byAppleArtist(await recentAlbums([id], 200)).get(id) ?? lists.get(id));
+        } catch { incomplete.push(...owners.get(id).map(artist => artist.key)); }
       }));
 
-      return [...lists].flatMap(([id, rows]) =>
-        owners.has(id) ? rows.filter(isRecent).map(row => toRelease(row, owners.get(id))) : []);
+      const releases = [...lists].flatMap(([id, rows]) =>
+        (owners.get(id) ?? []).flatMap(artist => rows.filter(isRecent).map(row => toRelease(row, artist))));
+      return { releases, incomplete };
     },
 
     /** Apple's id for an artist, by exact name, or null. */

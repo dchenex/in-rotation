@@ -1,6 +1,7 @@
 // Decides when a new visit starts, which releases are new in it, and which shelf each goes on.
 // Used by the release check and the wall. Pure rules, no network or page.
 import { byPlays } from './releases.js';
+import { addDays } from './text.js';
 
 export const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
 
@@ -11,13 +12,17 @@ export function beginVisit(visit, now) {
   return { id: visit.id + 1, lastUsed: now, previousEnd: visit.lastUsed };
 }
 
-/** Notes the visit each release was first found in. An upcoming one counts again once it's out. */
+/**
+ * Notes the visit each release was first found in. An upcoming one counts again once it's out,
+ * and so does a release with the same name as one from over half a year earlier.
+ */
 export function recordFound(found, releases, visitId, today) {
   const next = { ...found };
   for (const { seenKey, date } of releases) {
     const out = date <= today;
     const known = next[seenKey];
-    if (!known || (out && !known.out)) next[seenKey] = { visit: visitId, out };
+    const another = known && date > addDays(known.date, 180);
+    if (!known || another || (out && !known.out)) next[seenKey] = { visit: visitId, out, date };
   }
   return next;
 }

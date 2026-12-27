@@ -110,7 +110,7 @@ export function renderTurntable(state, actions) {
           h('a', { ...outside, href: aotyLink(release), onClick: event => { event.preventDefault(); openBeside(event.currentTarget.href); } }, 'AOTY ratings'),
           h('a', { ...outside, href: spotifyLink(release) }, 'Spotify'),
           h('a', { ...outside, 'data-part': 'apple' }, 'Apple Music'),
-          release.artistKey && h('button', { class: 'link', 'data-key': 'not-mine', onClick: actions.hideArtist }, 'Not my artist')),
+          state.canHide && h('button', { class: 'link', 'data-key': 'not-mine', onClick: actions.hideArtist }, 'Not my artist')),
         h('p', { class: 'courtesy', 'data-part': 'copyright' }))),
     h('section', { 'aria-label': 'Next on the shelf', class: 'next' },
       h('div', { class: 'strip', 'data-strip': 'next' }, shelf.map(other => {

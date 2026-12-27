@@ -48,7 +48,10 @@ export function toRelease(appleAlbum, artist) {
   };
 }
 
-/** One entry per release. Keeps the explicit copy, under whichever artist you play most. */
+/**
+ * One entry per release. Keeps the explicit copy, under whichever artist you play most.
+ * `owners` lists every one of your artists on it, so hiding one doesn't hide the other's album.
+ */
 export function mergeDuplicates(releases) {
   const kept = [];
   const places = new Map();
@@ -59,10 +62,23 @@ export function mergeDuplicates(releases) {
     const other = kept[place];
     if (!other) { kept[place] = release; continue; }
     const copy = release.explicit && !other.explicit ? release : other;
-    const owner = release.plays > other.plays ? release : other;
-    kept[place] = { ...copy, artistKey: owner.artistKey, plays: owner.plays, rank: owner.rank };
+    const owners = new Map([...ownersOf(other), ...ownersOf(release)].map(owner => [owner.artistKey, owner]));
+    kept[place] = ownedBy(copy, [...owners.values()].sort((x, y) => y.plays - x.plays));
   }
   return kept;
+}
+
+const ownersOf = release => release.owners ?? [{ artistKey: release.artistKey, plays: release.plays, rank: release.rank }];
+const ownedBy = (release, owners) => ({ ...release, ...owners[0], owners });
+
+/** Leaves out hidden artists. A joint release stays while one of its artists isn't hidden. */
+export function withoutHidden(releases, hiddenKeys) {
+  return releases.flatMap(release => {
+    const owners = ownersOf(release);
+    const left = owners.filter(owner => !hiddenKeys.has(owner.artistKey));
+    if (!left.length) return [];
+    return left.length === owners.length ? [release] : [ownedBy(release, left)];
+  });
 }
 
 /** How far back to look: 90 days, or to your last visit if that was longer ago, up to a year. */

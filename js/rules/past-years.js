@@ -24,9 +24,12 @@ export function myRanking(albums, year) {
   return [...byName.values()].sort((a, b) => b.plays - a.plays).slice(0, 10);
 }
 
+/** Your plays of one album. stats.fm names only the first artist of a joint album, so that's enough. */
 export function playsFor(albums, artistName, title) {
-  const name = nameOf(artistName, title);
-  return albums.reduce((sum, album) => sum + (nameOf(album.artistName, album.title) === name ? album.plays : 0), 0);
+  const artist = `${normalize(artistName)} `, name = normalize(cleanTitle(title));
+  return albums
+    .filter(album => normalize(cleanTitle(album.title)) === name && artist.startsWith(`${normalize(album.artistName)} `))
+    .reduce((sum, album) => sum + album.plays, 0);
 }
 
 /** The shape the turntable needs. It looks up the songs, and searches by name if the id is out of date. */

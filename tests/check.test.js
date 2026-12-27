@@ -21,7 +21,7 @@ function setup({ artists = [artist(1), artist(2)], releasesFor, findArtist = asy
     topArtists: async name => { if (t.artistsError) throw t.artistsError; return typeof t.artists === 'function' ? t.artists(name) : t.artists; },
   };
   const apple = {
-    releasesFor: async (list, since) => { t.batches.push(list); t.since.push(since); return t.releasesFor(list, since); },
+    releasesFor: async (list, since) => { t.batches.push(list); t.since.push(since); const got = await t.releasesFor(list, since); return Array.isArray(got) ? { releases: got, incomplete: [] } : got; },
     findArtist: async name => { t.searches.push(name); return t.findArtist(name); },
   };
   t.checker = createChecker({ statsfm, apple, store: t.store, now: () => t.now, onUpdate: s => t.updates.push(s) });
@@ -151,6 +151,37 @@ test('releases already known stay up while an artist waits to be checked again',
   t.releasesFor = async list => [release(list[0])];
   await t.checker.retry();
   assert.equal(t.last().releases.length, 1, 'a checked artist shows only what Apple has now');
+});
+test('an artist missed after a long break is still looked at that far back', async () => {
+  const t = setup({ artists: Array.from({ length: 101 }, (_, i) => artist(i + 1)) });
+  await t.checker.start({ username: 'dan' });
+  t.now += 150 * 24 * HOUR; t.since.length = 0;
+  t.releasesFor = async list => { if (list.length === 1) throw new Error('apple'); return [release(list[0], { date: '2027-01-20' })]; };
+  await t.checker.start({ username: 'dan' });
+  t.now += 24 * HOUR; t.since.length = 0; t.releasesFor = async () => [];
+  await t.checker.start({ username: 'dan' });
+  assert.deepEqual(t.since, ['2027-02-25', '2026-12-26']);
+});
+test('checking again in the same visit looks just as far back', async () => {
+  const t = setup();
+  await t.checker.start({ username: 'dan' });
+  t.now += 200 * 24 * HOUR;
+  await t.checker.start({ username: 'dan' });
+  await t.checker.start({ username: 'dan', force: true });
+  assert.deepEqual(t.since, ['2026-09-27', '2026-12-26', '2026-12-26']);
+});
+test('an artist whose releases came only in part stays unchecked', async () => {
+  const t = setup({ releasesFor: async list => ({ releases: list.map(a => release(a)), incomplete: ['k1'] }) });
+  await t.checker.start({ username: 'dan' });
+  assert.deepEqual([t.last().releases.length, t.last().unchecked.map(a => a.key)], [2, ['k1']]);
+});
+test('saved releases show before stats.fm answers, and stay if it refuses', async () => {
+  const t = setup();
+  await t.checker.start({ username: 'dan' });
+  t.now += 2 * HOUR; t.updates.length = 0; t.userError = down('private');
+  await t.checker.start({ username: 'dan' });
+  assert.equal(t.updates[0].releases.length, 2);
+  assert.deepEqual([t.last().status, t.last().releases.length], ['failed', 2]);
 });
 test('a second start for the same name joins the first', async () => {
   const t = setup();

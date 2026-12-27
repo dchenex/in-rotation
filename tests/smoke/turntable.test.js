@@ -135,6 +135,11 @@ check('an out-of-date Apple id falls back to a search', small({ songs: { 11: () 
     }
   });
 }
+check('a double click on Back stays in the app', small(), async page => {
+  await pick(page, 'First Album');
+  await page.getByRole('button', { name: 'Back to the wall' }).dblclick();
+  await page.getByRole('heading', { name: 'The last 90 days' }).waitFor();
+});
 check('“Not my artist” hides them until shown again', small(), async (page, w, app) => {
   await app.done();
   await pick(page, 'First Album');

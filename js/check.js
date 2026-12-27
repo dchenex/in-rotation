@@ -50,6 +50,17 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
     onUpdate(mine.state);
   }
 
+  /**
+   * How far back to look for one artist: to the day they were last checked, if that's over 90 days ago.
+   * It's kept per artist, so one who was missed after a long break isn't missed for good.
+   * Checking again in the same visit looks just as far back, so nothing disappears.
+   */
+  function sinceFor(mine, key) {
+    const last = mine.checked[key];
+    if (last?.visit === mine.visit.id) return last.since;
+    return windowStart(mine.today, last?.on ?? null);
+  }
+
   const allReleases = mine => mergeDuplicates([...mine.byArtist.values()].flat()).sort(byPlays);
 
   function progress(mine, patch = {}) {
@@ -70,12 +81,16 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
     const checkBatches = list => each(batchesOf(list), AT_ONCE, async batch => {
       if (mine.stopped) return;
       try {
-        const releases = await apple.releasesFor(batch, mine.since);
+        const { releases, incomplete } = await apple.releasesFor(batch, batch.map(artist => sinceFor(mine, artist.key)).sort()[0]);
         if (mine.stopped) return;
         for (const artist of batch) {
-          mine.byArtist.set(artist.key, releases.filter(release => release.artistKey === artist.key));
+          const since = sinceFor(mine, artist.key);
+          mine.byArtist.set(artist.key, releases.filter(release => release.artistKey === artist.key && release.date >= since));
+          if (incomplete.includes(artist.key)) continue; // show these, and offer to try again for the rest
           mine.waiting.delete(artist.key);
+          mine.checked[artist.key] = { visit: mine.visit.id, since, on: mine.today };
         }
+        mine.person.set('checked', mine.checked);
         progress(mine);
       } catch { /* they stay in `waiting`, and the page offers to try again */ }
     });
@@ -124,23 +139,23 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
 
   async function fullCheck(mine, username, force) {
     const { person } = mine;
-    const visit = beginVisit(person.get('visit', null), now());
-    person.set('visit', visit);
-    const today = localDate(new Date(now()));
-    mine.since = windowStart(today, visit.previousEnd && localDate(new Date(visit.previousEnd)));
+    mine.visit = beginVisit(person.get('visit', null), now());
+    person.set('visit', mine.visit);
+    mine.today = localDate(new Date(now()));
+    mine.checked = { ...person.get('checked', {}) };
 
+    // Show what's already known straight away. Each artist's list is replaced as they're checked.
     const saved = person.get('results', null);
-    const remember = keys => (saved?.releases ?? []).forEach(release => {
-      if (!keys.has(release.artistKey) || release.date < mine.since) return;
+    for (const release of saved?.releases ?? []) {
+      if (release.date < sinceFor(mine, release.artistKey)) continue;
       mine.byArtist.set(release.artistKey, [...(mine.byArtist.get(release.artistKey) ?? []), release]);
-    });
+    }
     report(mine, {
-      status: 'running', checked: 0, total: 0, releases: [], found: person.get('found', {}), visit,
+      status: 'running', checked: 0, total: 0, releases: allReleases(mine), found: person.get('found', {}), visit: mine.visit,
       unchecked: [], unmatched: [], savedArtistsFrom: null, error: null,
     });
 
     if (!force && saved && now() - saved.at < FRESH_MS) {
-      remember(new Set(saved.releases.map(release => release.artistKey)));
       mine.unmatched = new Set(saved.unmatched);
       mine.waiting = new Map(saved.unchecked.map(artist => [artist.key, artist]));
       mine.state.total = saved.total;
@@ -165,11 +180,10 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
     if (mine.stopped) return;
     const { list, savedArtistsFrom } = artists;
     mine.waiting = new Map(list.map(artist => [artist.key, artist]));
-    // Show what's already known while each artist waits to be checked again.
-    remember(new Set(mine.waiting.keys()));
     for (const [key, releases] of mine.byArtist) {
-      const { plays, rank } = mine.waiting.get(key);
-      mine.byArtist.set(key, releases.map(release => ({ ...release, plays, rank })));
+      const artist = mine.waiting.get(key);
+      if (artist) mine.byArtist.set(key, releases.map(release => ({ ...release, plays: artist.plays, rank: artist.rank })));
+      else mine.byArtist.delete(key); // no longer among the 1,000
     }
     mine.state.total = list.length;
     progress(mine, { savedArtistsFrom });

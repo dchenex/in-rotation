@@ -13,6 +13,8 @@ export function createPlayer(audio) {
 
   audio.addEventListener('ended', () => finish(false));
   audio.addEventListener('error', () => finish(true));
+  // A keyboard or headset key can pause the clip without us.
+  audio.addEventListener('pause', () => { if (audio.paused) finish(false); });
 
   function stop() {
     if (!playing) return;

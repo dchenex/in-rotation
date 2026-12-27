@@ -29,7 +29,7 @@ a:hover { color: var(--red); }
 .button.line { border: 2px solid var(--ink); background: var(--board); }
 .button.white { background: #fff; color: var(--ink); border-radius: 6px; font-weight: 600; }
 .button.yellow { background: var(--yellow); color: var(--ink); }
-.button:disabled { opacity: .6; cursor: default; }
+.button:disabled, .button[aria-disabled] { opacity: .6; cursor: default; }
 .link { min-height: 32px; padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 .pill { min-height: 44px; padding: 0 18px; border: 2px solid var(--ink); background: var(--board); font-weight: 600; }
 .pill[aria-pressed=true] { background: var(--ink); color: #fff; }

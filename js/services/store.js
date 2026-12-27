@@ -7,7 +7,7 @@ const DEFAULTS = { username: '', lastfmKey: '', show: { album: true, ep: true, s
 
 export function createStore(storage) {
   const unsaved = new Map(); // what couldn't be saved, kept until the page closes
-  let works = true;
+  let blocked = false;
 
   function read(key, fallback) {
     try {
@@ -15,7 +15,7 @@ export function createStore(storage) {
       if (text === null) return fallback;
       try { return JSON.parse(text) ?? fallback; } catch { return fallback; } // damaged
     } catch {
-      works = false;
+      blocked = true;
       return fallback;
     }
   }
@@ -30,10 +30,8 @@ export function createStore(storage) {
     try {
       try { storage.setItem(key, text); } catch { dropCaches(); storage.setItem(key, text); }
       unsaved.delete(key);
-      if (!key.startsWith(CACHE)) works = true;
     } catch {
       unsaved.set(key, text);
-      if (!key.startsWith(CACHE)) works = false; // losing a cache only costs a repeat request
     }
   }
 
@@ -62,6 +60,7 @@ export function createStore(storage) {
         set(key, value) { write(`${CACHE}${name}:${key}`, { at: Date.now(), value }); },
       };
     },
-    working: () => works,
+    /** False when something you'd miss next time isn't saved. Losing a cache only costs a repeat request. */
+    working: () => !blocked && ![...unsaved.keys()].some(key => !key.startsWith(CACHE)),
   };
 }

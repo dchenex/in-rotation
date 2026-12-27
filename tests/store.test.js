@@ -46,6 +46,14 @@ test('when saving throws, values last until the page closes', () => {
   store.person('dan').set('visit', { id: 1 });
   assert.deepEqual([store.settings.username, store.person('dan').get('visit', null), store.working()], ['dan', { id: 1 }, false]);
 });
+test('a small save working does not hide that history is not saved', () => {
+  const store = createStore(fake(200));
+  store.person('dan').set('found', 'y'.repeat(300));
+  store.person('dan').set('visit', 1);
+  assert.equal(store.working(), false);
+  store.person('dan').set('found', {});
+  assert.equal(store.working(), true);
+});
 test('when storage itself is blocked, the same', () => {
   const blocked = new Proxy({}, { get() { throw new Error('SecurityError'); } });
   for (const s of [blocked, null]) {

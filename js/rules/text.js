@@ -17,7 +17,7 @@ export function addDays(date, days) {
 /** "Beyoncé & JAY-Z!" becomes "beyonce and jay z", so two spellings of one name match. */
 export function normalize(text) {
   const plain = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
-    .replace(/&/g, ' and ').replace(/['’‘`]/g, '')
+    .replace(/&/g, ' and ').replace(/\+/g, ' plus ').replace(/['’‘`]/g, '')
     .replace(/[^\p{L}\p{N}\p{M}]+/gu, ' ').trim();
   // Titles made only of symbols, such as "÷", would vanish, so keep those as they are.
   return plain || text.toLowerCase().trim();

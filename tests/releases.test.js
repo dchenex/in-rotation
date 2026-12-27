@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate, addDays, normalize } from '../js/rules/text.js';
-import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byPlays } from '../js/rules/releases.js';
+import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byPlays, withoutHidden } from '../js/rules/releases.js';
 
 const make = (over = {}) => ({ id: '1', seenKey: 'x|y|album', artistKey: 'a', artistName: 'X', title: 'Y', date: '2026-12-01',
   type: 'album', special: false, trackCount: 10, genre: 'Pop', explicit: false, cover: '', appleUrl: '', copyright: '', plays: 1, rank: 1, ...over });
@@ -22,6 +22,7 @@ test('normalize', () => {
   assert.equal(normalize('Beyoncé  & JAY-Z!'), 'beyonce and jay z');
   assert.equal(normalize('Don’t'), normalize("Don't"));
   assert.notEqual(normalize('米津玄師'), '');
+  assert.notEqual(normalize('CHROMAKOPIA +'), normalize('CHROMAKOPIA'));
   assert.notEqual(normalize('÷'), normalize('×'));
 });
 test('type comes from the end of the name', () => {
@@ -52,6 +53,14 @@ test('one album under two artists goes to the one with more plays', () => {
 test('the explicit copy still goes to the artist with more plays', () => {
   const [one, ...none] = mergeDuplicates([make({ id: '1', artistKey: 'a', plays: 90, rank: 2 }), make({ id: '2', artistKey: 'b', plays: 5, rank: 80, explicit: true })]);
   assert.deepEqual([one.id, one.artistKey, one.plays, one.rank, none.length], ['2', 'a', 90, 2, 0]);
+});
+test('hiding one artist keeps a joint album for the other', () => {
+  const joint = mergeDuplicates([make({ artistKey: 'a', plays: 90, rank: 1 }), make({ artistKey: 'b', plays: 50, rank: 9 })]);
+  const again = mergeDuplicates(JSON.parse(JSON.stringify(joint)));
+  const [left] = withoutHidden(again, new Set(['a']));
+  assert.deepEqual([left.artistKey, left.plays, left.rank], ['b', 50, 9]);
+  assert.equal(withoutHidden(again, new Set(['a', 'b'])).length, 0);
+  assert.equal(withoutHidden([make()], new Set(['z'])).length, 1);
 });
 test('the window is 90 days, stretches to the last visit, and stops at a year', () => {
   assert.equal(windowStart('2026-12-26', null), '2026-09-27');

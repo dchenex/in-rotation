@@ -24,12 +24,12 @@ const album = (id, date, over = {}) => ({ wrapperType: 'collection', collectionI
 
 test('a release belongs to the artist row it follows', async () => {
   const { api } = setup(() => json({ results: [row(1), album(10, '2026-12-01', { artistName: 'B & A', artistId: 999 }), row(2), album(20, '2026-12-01')] }));
-  const got = await api.releasesFor([artist(1), artist(2)], '2026-10-01');
+  const { releases: got } = await api.releasesFor([artist(1), artist(2)], '2026-10-01');
   assert.deepEqual(got.map(r => [r.id, r.artistKey]), [['10', 'k1'], ['20', 'k2']]);
 });
 test('real answers are read', async () => {
   const { api, asked } = setup(() => json(saved('apple-albums.json')));
-  const got = await api.releasesFor([artist(1171059232, 'Rex Orange County'), artist(1104179033, 'Dominic Fike')], '2026-10-01');
+  const { releases: got } = await api.releasesFor([artist(1171059232, 'Rex Orange County'), artist(1104179033, 'Dominic Fike')], '2026-10-01');
   assert.ok(got.some(r => r.title === 'Dream Fatigue' && r.artistKey === 'k1171059232' && r.date === '2026-11-06'));
   assert.ok(got.every(r => r.date >= '2026-10-01'));
   const q = new URL(asked[0]).searchParams;
@@ -37,13 +37,13 @@ test('real answers are read', async () => {
 });
 test('old releases are dropped, and a newer one after an old one is kept', async () => {
   const { api } = setup(() => json({ results: [row(1), album(1, '2021-01-01'), album(2, '2026-12-01'), album(3, '2026-10-01')] }));
-  assert.deepEqual((await api.releasesFor([artist(1)], '2026-10-01')).map(r => r.id), ['2', '3']);
+  assert.deepEqual((await api.releasesFor([artist(1)], '2026-10-01')).releases.map(r => r.id), ['2', '3']);
 });
 for (const old of [0, 2])
   test(`a full answer with ${old} old rows is asked again alone for more`, async () => {
     const ten = Array.from({ length: 10 }, (_, i) => album(i + 1, i < old ? '2021-01-01' : '2026-12-01'));
     const { api, asked } = setup(url => json({ results: url.searchParams.get('limit') === '200' ? [row(1), ...ten, album(11, '2026-11-01')] : [row(1), ...ten, row(2), album(50, '2026-12-01')] }));
-    const got = await api.releasesFor([artist(1), artist(2)], '2026-10-01');
+    const { releases: got } = await api.releasesFor([artist(1), artist(2)], '2026-10-01');
     assert.deepEqual([asked.length, new URL(asked[1]).searchParams.get('id')], [2, '1']);
     assert.ok(got.some(r => r.id === '11') && got.some(r => r.id === '50'));
     assert.equal(new Set(got.map(r => r.id)).size, got.length);
@@ -53,6 +53,34 @@ test('a full answer that is mostly old is not asked again', async () => {
   const { api, asked } = setup(() => json({ results: [row(1), ...ten] }));
   await api.releasesFor([artist(1)], '2026-10-01');
   assert.equal(asked.length, 1);
+});
+test('a follow-up that fails keeps what was found, and says who is incomplete', async () => {
+  const ten = Array.from({ length: 10 }, (_, i) => album(i + 1, '2026-12-01'));
+  const { api } = setup(url => url.searchParams.get('limit') === '200' ? json({}, 503) : json({ results: [row(1), ...ten, row(2), album(50, '2026-12-01')] }));
+  const { releases, incomplete } = await api.releasesFor([artist(1), artist(2)], '2026-10-01');
+  assert.deepEqual([releases.length, incomplete], [11, ['k1']]);
+});
+test('two artists sharing an Apple id both get its releases', async () => {
+  const { api } = setup(() => json({ results: [row(1), album(1, '2026-12-01')] }));
+  const { releases } = await api.releasesFor([{ ...artist(1), key: 'x' }, { ...artist(1), key: 'y' }], '2026-10-01');
+  assert.deepEqual(releases.map(r => r.artistKey), ['x', 'y']);
+});
+test('recent requests are remembered across a reload', async () => {
+  let kept = null; const starts = [], clock = { t: 100000 };
+  const make = () => createApple({ now: () => clock.t, sleep: async ms => { await settle(); clock.t += ms; }, recent: { get: () => kept, set: v => { kept = v; } },
+    fetchFn: async () => { starts.push(clock.t); return json({ results: [] }); } });
+  for (let reload = 0; reload < 2; reload++) { const api = make(); await Promise.all(Array.from({ length: 15 }, () => api.findArtist('x'))); }
+  assert.equal(starts.length, 30);
+  starts.forEach((t, i) => { if (i >= 18) assert.ok(t - starts[i - 18] >= 60000); });
+});
+test('the check leaves room for an album you open', async () => {
+  const { api, clock } = setup(() => json({ results: [] }));
+  const all = Array.from({ length: 30 }, () => api.findArtist('x'));
+  await settle(); await settle();
+  const before = clock.t;
+  await api.album('1');
+  assert.equal(clock.t, before);
+  await Promise.all(all);
 });
 test('songs are sorted by disc then number, with clips', async () => {
   const song = (id, disc, n, over = {}) => ({ wrapperType: 'track', kind: 'song', trackId: id, trackName: `S${id}`, artistName: 'A', discNumber: disc, trackNumber: n, trackTimeMillis: 174499, previewUrl: 'https://p', ...over });

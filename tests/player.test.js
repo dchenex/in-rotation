@@ -49,6 +49,11 @@ test('a song with no clip is ignored', () => {
   player.toggle({ id: 'a', previewUrl: null });
   assert.deepEqual(said, []);
 });
+test('pausing from a keyboard counts as stopping', () => {
+  const { said, audio, player } = setup();
+  player.toggle(song('a')); audio.paused = true; audio.dispatchEvent(new Event('pause'));
+  assert.deepEqual(said.at(-1), { songId: null, failed: false });
+});
 test('stop stops, once', () => {
   const { said, audio, player } = setup();
   player.stop(); assert.equal(said.length, 0);

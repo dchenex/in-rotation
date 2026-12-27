@@ -17,6 +17,8 @@ test('plays for an album by name', () => {
   const albums = [played('Raven', 5), played('RAVEN', 2)];
   assert.equal(playsFor(albums, 'a', 'Raven'), 7);
   assert.equal(playsFor(albums, 'B', 'Raven'), 0);
+  assert.equal(playsFor(albums, 'A & The Others', 'Raven'), 7);
+  assert.equal(playsFor(albums, 'Ab', 'Raven'), 0);
 });
 test('a played album can go on the turntable', () => {
   const r = playedToRelease(played('Raven', 5));

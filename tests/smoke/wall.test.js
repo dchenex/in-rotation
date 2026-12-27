@@ -93,6 +93,32 @@ check('a failed batch can be tried again', world({ lookupFails: ids => ids.inclu
   await page.getByText('Title 1', { exact: true }).waitFor();
   assert.equal(await page.getByText(/weren’t checked/).count(), 0);
 });
+check('a saved wall stays up when stats.fm refuses', world(), async (page, w, app) => {
+  await app.done();
+  w.user = 'private';
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 2 * HOUR));
+  await page.reload();
+  await page.getByText(/“dan” is private/).waitFor();
+  await page.getByText('First Album').waitFor();
+  w.user = 'public';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await app.done();
+  assert.equal(await page.getByText(/is private/).count(), 0);
+});
+check('Check again keeps the focus', world(), async (page, w, app) => {
+  await app.done();
+  await page.getByRole('button', { name: 'Check again' }).press('Enter');
+  await app.done();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Check again');
+});
+check('a new upcoming album is not “nothing new”', world(), async (page, w, app) => {
+  await app.done();
+  w.artists[0].albums.push(album(13, 'Coming Album', '2027-01-15'));
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
+  await page.reload(); await app.done();
+  await page.getByText(/1 new upcoming release/).waitFor();
+  assert.equal(await page.getByText('Nothing new since your last visit').count(), 0);
+});
 check('says when nothing is new', world(), async (page, w, app) => {
   await app.done();
   await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));

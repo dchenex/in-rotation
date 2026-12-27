@@ -11,7 +11,7 @@ const icon = shape => svg('svg', { 'aria-hidden': 'true', width: 14, height: 14,
 const PLAY = 'M3.5 1.5v11l9-5.5z', STOP = 'M2 2h10v10H2z';
 
 function songRow(song, { playing, popularity, scores }, starred, actions) {
-  const score = popularity === 'statsfm' ? scores.get(song.id) : undefined;
+  const score = ['statsfm', 'deezer'].includes(popularity) ? scores.get(song.id) : undefined;
   const on = song.id === playing;
   const label = !song.previewUrl ? `No clip for ${song.name}` : `${on ? 'Stop' : 'Play'} ${song.name}`;
   return h('li', { class: `song ${on ? 'on' : ''}` },
@@ -27,8 +27,9 @@ function popularityNote({ popularity, songs }) {
   if (popularity === 'loading') return 'Finding the popular songs…';
   if (popularity === 'down') return 'Song popularity didn’t load.';
   if (popularity === 'statsfm') return 'Bars show each song’s Spotify popularity score, from stats.fm. Stars mark the top songs.';
-  if (popularity === 'apple') return 'Stars mark the popular songs, going by the order Apple lists the artist’s songs.';
-  return 'It’s too early to tell which songs are popular.';
+  if (popularity === 'deezer') return 'Bars show how popular each song is on Deezer, because Spotify doesn’t have a score for every song here yet. Stars mark the top songs.';
+  if (popularity === 'apple') return 'This is too new for popularity scores, so there are no bars yet. Stars mark the popular songs, going by the order Apple lists the artist’s songs.';
+  return 'There are no popularity scores for these songs yet, so there are no bars.';
 }
 
 function songPart(state, actions) {
@@ -36,7 +37,7 @@ function songPart(state, actions) {
   if (load === 'loading') return [h('p', { role: 'status' }, 'Finding the songs…')];
   if (load === 'failed') return [h('p', { role: 'status' }, 'Apple’s catalog isn’t answering. ', h('button', { class: 'button white', 'data-key': 'load-again', onClick: actions.loadAgain }, 'Try again'))];
   if (!songs.length) return [h('p', { role: 'status' }, release.date > today ? 'This isn’t out yet, so there are no clips.' : 'Apple’s catalog doesn’t have the songs, so there are no clips.')];
-  const starred = ['statsfm', 'apple'].includes(popularity) ? favorites(songs, scores) : new Set();
+  const starred = ['statsfm', 'deezer', 'apple'].includes(popularity) ? favorites(songs, scores) : new Set();
   const link = state.appleUrl;
   return [
     h('p', { class: 'order' }, popularityNote(state)),

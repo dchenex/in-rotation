@@ -46,7 +46,7 @@ export const song = (id, name, number, over = {}) => ({
 export function world(over = {}) {
   return {
     user: 'public', artists: [{ id: 1, name: 'Artist 1', plays: 1470, albums: [album(11, 'First Album')] }],
-    songs: {}, albums: [], popularity: {}, artistSongs: [], charts: {}, playedAlbums: [], search: [], lookupFails: false, asked: [], ...over,
+    songs: {}, albums: [], popularity: {}, artistSongs: [], charts: {}, playedAlbums: [], search: [], deezer: { search: [], tracks: {} }, lookupFails: false, asked: [], ...over,
   };
 }
 
@@ -65,15 +65,22 @@ async function respond(w, url) {
     if (pathname.endsWith('/top/albums')) return json({ items: q.get('offset') === '0' ? w.playedAlbums : [] });
     return json({ item: { privacySettings: { profile: w.user !== 'private', topArtists: true } } });
   }
+  if (hostname === 'api.deezer.com') { // it answers with a script
+    if (w.deezer === 'down') return failure;
+    if (/^\/album\/\d+$/.test(pathname)) return { status: 200, contentType: 'text/javascript', body: `${q.get('callback')}(${JSON.stringify({ upc: w.deezer.upc })})` };
+    const data = pathname === '/search/album' ? w.deezer.search : w.deezer.tracks[pathname.split('/')[2]];
+    return { status: 200, contentType: 'text/javascript', body: `${q.get('callback')}(${JSON.stringify({ data })})` };
+  }
   if (hostname === 'itunes.apple.com') {
     if (pathname.includes('/rss/')) return w.charts[pathname.match(/genre=(\d+)/)?.[1] ?? 'all'] ?? json({ feed: {} });
-    if (pathname === '/search') return json({ results: w.search });
+    if (pathname === '/search') return typeof w.search === 'function' ? w.search(q.get('term')) : json({ results: w.search });
+    if (q.has('upc')) return json({ results: q.get('upc') === '123' ? w.albums : [] });
     const ids = q.get('id').split(',');
     if (q.get('entity') === 'song') {
       if (ids[0] === '9000') return json({ results: w.artistSongs.map((trackName, i) => ({ kind: 'song', trackId: i, trackName })) });
       const songs = w.songs[ids[0]];
       if (typeof songs === 'function') return songs();
-      const row = [...w.artists.flatMap(a => a.albums ?? []), ...w.albums, ...w.search].find(a => String(a.collectionId) === ids[0]);
+      const row = [...w.artists.flatMap(a => a.albums ?? []), ...w.albums, ...(typeof w.search === 'function' ? [] : w.search)].find(a => String(a.collectionId) === ids[0]);
       return json({ results: row ? [row, ...(songs ?? [])] : [] });
     }
     if (q.get('entity') === 'album') {

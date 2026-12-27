@@ -28,12 +28,15 @@ const byKey = (root, key) => key && root.querySelector(`[data-key="${CSS.escape(
 export function replaceContent(root, ...nodes) {
   const top = window.scrollY;
   const focused = root.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+  const { selectionStart: from, selectionEnd: to } = focused && document.activeElement.matches('input') ? document.activeElement : {};
   const typed = [...root.querySelectorAll('input[data-key]')].map(input => [input.dataset.key, input.value]);
   const strips = [...root.querySelectorAll('[data-strip]')].map(strip => [strip.dataset.strip, strip.scrollLeft]);
   root.replaceChildren(...nodes);
   for (const [key, value] of typed) { const input = byKey(root, key); if (input) input.value = value; }
   for (const [key, left] of strips) { const strip = root.querySelector(`[data-strip="${CSS.escape(key)}"]`); if (strip) strip.scrollLeft = left; }
-  byKey(root, focused)?.focus({ preventScroll: true });
+  const again = byKey(root, focused);
+  again?.focus({ preventScroll: true });
+  if (Number.isInteger(from)) again?.setSelectionRange?.(from, to); // the cursor stays where you were typing
   window.scrollTo(0, top);
 }
 

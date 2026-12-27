@@ -5,6 +5,8 @@
 - My artists and All new releases open with the most popular first, because newest first buried the bigger releases. A “Newest” choice sorts by date, and the page remembers the pick. Both go by Apple’s charts. On My artists, releases that aren’t on a chart follow, by how popular the artist is on Spotify, which stats.fm gives with the artist list. Coming up is soonest first.
 - Releases stand under a hanging sign for each month, newest month first, and soonest first on Coming up. My artists and All new releases hold three months: this one and the two before. That replaces the 90 days below. After the first visit, what’s new since the last one goes on top, under “New arrivals”.
 - Singles and EPs are small 45s with a jukebox title card, so they look nothing like the albums.
+- A search box in the header finds any album ever released, from Apple’s catalog, with Deezer as the backup.
+- Every song gets a popularity bar: Spotify’s score from stats.fm, or Deezer’s for the whole album when Spotify is missing any. An album’s first day can have neither.
 - An album shows all its songs, in album order. Popularity adds a bar (Spotify’s score, from stats.fm) and stars (the top songs). It no longer sorts them.
 - The third tab is now “Best by year” and includes this year. Critics’ lists cover 2015 on: Pazz & Jop to 2017, Uproxx to 2024, then Metacritic’s average scores.
 - One Apple link per album: the iTunes badge when there are clips, otherwise Apple Music.

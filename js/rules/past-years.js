@@ -1,14 +1,14 @@
-// Ranks the albums of an earlier year by how much you've played them.
-// Used by the Best of past years tab. Pure rules, no network or page.
+// Ranks the albums of one year by how much you've played them.
+// Used by the Best by year tab. Pure rules, no network or page.
 import { cleanTitle, isSpecial, releaseType } from './releases.js';
 import { normalize } from './text.js';
 
 const FIRST_YEAR = 2015;
 const nameOf = (artistName, title) => `${normalize(artistName)}|${normalize(cleanTitle(title))}`;
 
-/** Last year first, back to 2015. */
+/** This year first, back to 2015. */
 export function yearsOffered(today) {
-  const last = Number(today.slice(0, 4)) - 1;
+  const last = Number(today.slice(0, 4));
   return Array.from({ length: Math.max(0, last - FIRST_YEAR + 1) }, (_, i) => last - i);
 }
 

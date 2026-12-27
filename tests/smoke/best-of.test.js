@@ -1,4 +1,4 @@
-// Opens the Best of past years tab, with a pretend listening history.
+// Opens the Best by year tab, with a pretend listening history.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -13,18 +13,20 @@ const check = (name, w, run) => test(name, async () => {
 });
 const item = (id, name, artist, year, streams) => ({ streams, album: { id, name, image: 'https://i.scdn.co/none', totalTracks: 9, releaseDate: Date.UTC(year, 5, 1), artists: [{ id: 1, name: artist }], externalIds: { appleMusic: [String(id)] } } });
 const listening = () => world({
-  playedAlbums: [item(501, 'Loved', 'Artist 1', 2025, 90), item(502, 'Liked', 'Artist 1', 2025, 40), item(503, 'BRAT', 'Charli xcx', 2024, 123)].map(i => ({ ...i, album: { ...i.album, image: 'https://is1-ssl.mzstatic.com/z/768x768bb.jpg' } })),
+  playedAlbums: [item(501, 'Loved', 'Artist 1', 2026, 90), item(502, 'Liked', 'Artist 1', 2026, 40), item(503, 'BRAT', 'Charli xcx', 2024, 123)].map(i => ({ ...i, album: { ...i.album, image: 'https://is1-ssl.mzstatic.com/z/768x768bb.jpg' } })),
   albums: top2024.filter(a => a.appleId).map(a => album(Number(a.appleId), a.title, '2024-06-07', { artistName: a.artist })),
 });
-const open = async (page, app) => { await app.done(); await page.getByRole('button', { name: 'Best of past years' }).click(); };
+const open = async (page, app) => { await app.done(); await page.getByRole('button', { name: 'Best by year' }).click(); };
 
-check('opens on last year, and says when there is no critics’ list', listening(), async (page, w, app) => {
+check('opens on this year’s critics’ ranking, with your own a click away', listening(), async (page, w, app) => {
   await app.done();
   assert.equal(w.asked.filter(u => u.includes('/top/albums')).length, 0);
-  await page.getByRole('button', { name: 'Best of past years' }).click();
-  await page.getByRole('heading', { name: 'Your most played albums from 2025' }).waitFor();
-  await page.getByText(/no 2025 critics’ list/i).waitFor();
-  assert.equal(await page.getByRole('button', { name: 'Critics’ ranking' }).isDisabled(), true);
+  await page.getByRole('button', { name: 'Best by year' }).click();
+  await page.getByRole('heading', { name: 'Critics’ best albums of 2026' }).waitFor();
+  await page.getByText(/average score in critics’ reviews\. Scores as of Dec 21, 2026/).waitFor();
+  await page.getByRole('button', { name: 'My ranking' }).click();
+  await page.getByRole('heading', { name: 'Your most played albums from 2026' }).waitFor();
+  await page.getByText(/came out in 2026 so far/).waitFor();
   assert.ok((await page.getByRole('button', { name: 'Artist 1, Loved' }).boundingBox()).width > 300);
   await page.locator('.ranked').getByText('Liked').waitFor();
   await page.getByText('40 plays').waitFor();
@@ -50,11 +52,11 @@ check('a pick goes on the turntable with its place and that year’s ten', liste
   await open(page, app);
   await page.getByRole('button', { name: '2024', exact: true }).click();
   await page.getByRole('button', { name: `${third.artist}, ${third.title}` }).click();
-  await page.getByText('No. 3 in the 2024 critics poll.').waitFor();
+  await page.getByText('No. 3 in the critics’ 2024 ranking.').waitFor();
   await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
   assert.equal(await page.locator('.strip button').count(), 10);
   await page.getByRole('button', { name: 'Charli xcx, BRAT' }).click();
-  await page.getByText('No. 1 in the 2024 critics poll. You’ve played it 123 times.').waitFor();
+  await page.getByText('No. 1 in the critics’ 2024 ranking. You’ve played it 123 times.').waitFor();
   await page.goBack();
   await page.getByRole('heading', { name: 'Critics’ best albums of 2024' }).waitFor();
 });
@@ -72,7 +74,7 @@ check('Diamond Jubilee has a plain cover and no clips', listening(), async (page
   check('critics’ lists work when stats.fm is down', w, async (page, _, app) => {
     await app.done();
     w.user = 'down';
-    await page.getByRole('button', { name: 'Best of past years' }).click();
+    await page.getByRole('button', { name: 'Best by year' }).click();
     await page.getByText(/stats\.fm isn’t answering/).waitFor();
     await page.getByRole('button', { name: '2024', exact: true }).click();
     await page.getByRole('button', { name: 'Charli xcx, BRAT' }).waitFor();

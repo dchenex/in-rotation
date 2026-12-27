@@ -1,5 +1,5 @@
 // Builds the links to Spotify and Album of the Year (AOTY), and opens AOTY beside the app.
-// Used by the turntable and Best of past years. AOTY's pages are only ever opened, never read.
+// Used by the turntable and Best by year. AOTY's pages are only ever opened, never read.
 
 const words = ({ artistName, title }) => `${artistName} ${title}`;
 

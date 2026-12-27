@@ -36,9 +36,11 @@ export function mergeCharts({ overall, genres }, today, artists) {
   });
 }
 
-/** The last 7 days, then the ten most popular of the rest, then everything left. */
+/** The last 7 days, then the ten most popular of the rest, then everything left. Each is newest first. */
 export function chartShelves(releases, today) {
   const weekStart = addDays(today, -6);
   const older = releases.filter(release => release.date < weekStart);
-  return { week: releases.filter(release => release.date >= weekStart), popular: older.slice(0, 10), more: older.slice(10) };
+  // Albums from the same day stay in order of popularity.
+  const newest = list => list.sort((a, b) => b.date.localeCompare(a.date));
+  return { week: newest(releases.filter(release => release.date >= weekStart)), popular: newest(older.slice(0, 10)), more: newest(older.slice(10)) };
 }

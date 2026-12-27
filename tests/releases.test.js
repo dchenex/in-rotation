@@ -43,8 +43,14 @@ test('clean and explicit copies merge, keeping explicit', () => {
     assert.deepEqual(merged.map(r => r.id), [flip ? '1' : '2']);
   }
 });
-test('same title on another date stays separate', () => {
-  assert.equal(mergeDuplicates([make({ id: '1' }), make({ id: '2', date: '2026-12-02' })]).length, 2);
+test('one album listed twice, days apart, shows once with the date Apple listed first', () => {
+  const pirouette = [make({ id: '6831824191', date: '2026-11-09', explicit: true }), make({ id: '6812861964', date: '2026-11-11', explicit: true })];
+  for (const list of [pirouette, [...pirouette].reverse()]) assert.deepEqual(mergeDuplicates(list).map(r => [r.id, r.date]), [['6812861964', '2026-11-11']]);
+  assert.equal(mergeDuplicates([make({ id: '1' }), make({ id: '2', date: '2026-12-31' })]).length, 1);
+});
+test('same title over 30 days apart, or of another type, stays separate', () => {
+  assert.equal(mergeDuplicates([make({ id: '1' }), make({ id: '2', date: '2027-01-01' })]).length, 2);
+  assert.equal(mergeDuplicates([make({ id: '1' }), make({ id: '2', seenKey: 'x|y|single' })]).length, 2);
 });
 test('one album under two artists goes to the one with more plays', () => {
   const merged = mergeDuplicates([make({ id: '1', artistKey: 'b', plays: 5 }), make({ id: '1', artistKey: 'a', plays: 90 })]);

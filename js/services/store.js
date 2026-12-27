@@ -3,7 +3,7 @@
 
 const PREFIX = 'in-rotation:';
 const CACHE = `${PREFIX}cache:`;
-const DEFAULTS = { username: '', lastfmKey: '', show: { album: true, ep: true, single: true } };
+const DEFAULTS = { username: '' };
 
 export function createStore(storage) {
   const unsaved = new Map(); // what couldn't be saved, kept until the page closes
@@ -36,7 +36,7 @@ export function createStore(storage) {
   }
 
   const saved = read(`${PREFIX}settings`, {});
-  let settings = { ...DEFAULTS, ...saved, show: { ...DEFAULTS.show, ...saved.show } };
+  let settings = { ...DEFAULTS, ...saved };
 
   return {
     get settings() { return settings; },

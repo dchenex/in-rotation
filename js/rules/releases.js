@@ -49,24 +49,31 @@ export function toRelease(appleAlbum, artist) {
 }
 
 /**
- * One entry per release. Keeps the explicit copy, under whichever artist you play most.
+ * One entry per release. Apple can list one twice under different ids, even with dates a few days apart.
+ * Keeps the explicit copy, or the one Apple listed first, under whichever artist you play most.
  * `owners` lists every one of your artists on it, so hiding one doesn't hide the other's album.
  */
 export function mergeDuplicates(releases) {
   const kept = [];
-  const places = new Map();
+  const byId = new Map(), byName = new Map(); // places in `kept`
   for (const release of releases) {
-    const names = [`id:${release.id}`, `name:${release.seenKey}|${release.date}`];
-    const place = names.map(n => places.get(n)).find(p => p !== undefined) ?? kept.length;
-    names.forEach(n => places.set(n, place));
+    const sameName = byName.get(release.seenKey) ?? [];
+    const place = byId.get(release.id) ?? sameName.find(at => closeDates(kept[at].date, release.date)) ?? kept.length;
+    byId.set(release.id, place);
+    if (!sameName.includes(place)) byName.set(release.seenKey, [...sameName, place]);
     const other = kept[place];
     if (!other) { kept[place] = release; continue; }
-    const copy = release.explicit && !other.explicit ? release : other;
+    const better = release.explicit !== other.explicit ? release.explicit
+      : release.date !== other.date && Number(release.id) < Number(other.id); // Apple's ids count up
+    const copy = better ? release : other;
     const owners = new Map([...ownersOf(other), ...ownersOf(release)].map(owner => [owner.artistKey, owner]));
     kept[place] = ownedBy(copy, [...owners.values()].sort((x, y) => y.plays - x.plays));
   }
   return kept;
 }
+
+/** Within 30 days of each other. Further apart, it's more likely a different release with the same name. */
+const closeDates = (a, b) => addDays(a < b ? a : b, 30) >= (a < b ? b : a);
 
 const ownersOf = release => release.owners ?? [{ artistKey: release.artistKey, plays: release.plays, rank: release.rank }];
 const ownedBy = (release, owners) => ({ ...release, ...owners[0], owners });
@@ -87,6 +94,11 @@ export function windowStart(today, previousVisitEnd) {
   if (!previousVisitEnd || previousVisitEnd >= usual) return usual;
   const furthest = addDays(today, -365);
   return previousVisitEnd < furthest ? furthest : previousVisitEnd;
+}
+
+/** Sort order: the newest first, then the artists you play most. */
+export function byDate(a, b) {
+  return b.date.localeCompare(a.date) || b.plays - a.plays;
 }
 
 /** Sort order: the artists you play most first, then the newest. */

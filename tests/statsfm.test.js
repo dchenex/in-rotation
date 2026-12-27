@@ -54,3 +54,22 @@ test('errors, network failures and odd answers mean down', async () => {
     assert.equal(await reason(() => json({}), call), 'down');
   }
 });
+const found = (id, name, artist, apple = []) => ({ id, name, artists: [{ name: artist }], externalIds: { appleMusic: apple } });
+const popular = (albums, tracks = [{ name: 'X', spotifyPopularity: 60 }]) => serve(url => json(url.includes('/search') ? { items: { albums } } : { items: tracks }));
+const record = { id: '77', title: 'BRAT', artistName: 'Charli xcx' };
+test('song popularity comes from the album with the same Apple id', async () => {
+  const { api, asked } = popular([found(1, 'Brat', 'Charli XCX'), found(2, 'Other name', 'Someone', ['77'])]);
+  assert.deepEqual(await api.songPopularity(record), [{ name: 'X', score: 60 }]);
+  assert.ok(asked[0].includes('/search?query=BRAT&type=album'));
+  assert.ok(asked[1].endsWith('/albums/2/tracks'));
+});
+test('without the id, the title and artist must both match', async () => {
+  const { api, asked } = popular([found(1, 'Brat', 'MoxiFloxi'), found(2, 'brat', 'CHARLI XCX')]);
+  await api.songPopularity(record);
+  assert.ok(asked[1].endsWith('/albums/2/tracks'));
+  assert.deepEqual(await popular([found(1, 'Brat', 'MoxiFloxi')]).api.songPopularity(record), []);
+});
+test('an odd or failed popularity answer means down', async () => {
+  await assert.rejects(serve(() => json({}, 500)).api.songPopularity(record), { reason: 'down' });
+  await assert.rejects(serve(() => json({})).api.songPopularity(record), { reason: 'down' });
+});

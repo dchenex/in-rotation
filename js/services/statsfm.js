@@ -1,7 +1,8 @@
-// Reads listening history from stats.fm. The only file that knows how stats.fm works,
-// because it has no official interface and could change. Used by the release check and Best of past years.
+// Reads listening history and song popularity from stats.fm. The only file that knows how stats.fm works,
+// because it has no official interface and could change. Used by the release check, Best by year and the turntable.
+import { normalize } from '../rules/text.js';
 
-const BASE = 'https://api.stats.fm/api/v1/users/';
+const BASE = 'https://api.stats.fm/api/v1/';
 const PAGE = 500;
 const TIMEOUT_MS = 30000;
 
@@ -11,10 +12,12 @@ export class StatsfmError extends Error {
 }
 
 export function createStatsfm({ fetchFn = (...args) => fetch(...args) } = {}) {
-  async function ask(username, path = '') {
+  const ask = (username, path = '') => read(`users/${encodeURIComponent(username.trim())}${path}`);
+
+  async function read(path) {
     let response;
     try {
-      response = await fetchFn(BASE + encodeURIComponent(username.trim()) + path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+      response = await fetchFn(BASE + path, { signal: AbortSignal.timeout(TIMEOUT_MS) });
     } catch { throw new StatsfmError('down'); }
     if (response.status === 404) throw new StatsfmError('not-found');
     if (response.status === 403) throw new StatsfmError('private');
@@ -59,6 +62,22 @@ export function createStatsfm({ fetchFn = (...args) => fetch(...args) } = {}) {
         date: album.releaseDate == null ? '' : new Date(album.releaseDate).toISOString().slice(0, 10),
         cover: album.image ?? '', appleIds: appleIds(album), trackCount: album.totalTracks ?? 0,
       }));
+    },
+
+    /**
+     * How popular each song on an album is on Spotify, from 0 to 100, as a list of { name, score }.
+     * Empty when stats.fm doesn't have the album. It has no scores for most albums from 2026 on.
+     */
+    async songPopularity({ id, title, artistName }) {
+      const albums = (await read(`search?query=${encodeURIComponent(title)}&type=album&limit=50`))?.items?.albums;
+      if (!Array.isArray(albums)) throw new StatsfmError('down');
+      const same = (a, b) => normalize(a ?? '') === normalize(b ?? '');
+      const album = albums.find(one => appleIds(one).includes(id))
+        ?? albums.find(one => same(one.name, title) && one.artists?.some(artist => same(artist.name, artistName)));
+      if (!album) return [];
+      const tracks = (await read(`albums/${album.id}/tracks`))?.items;
+      if (!Array.isArray(tracks)) throw new StatsfmError('down');
+      return tracks.map(track => ({ name: track.name ?? '', score: track.spotifyPopularity ?? 0 }));
     },
   };
 }

@@ -16,11 +16,10 @@ const fake = (limit = Infinity) => {
 test('settings survive', () => {
   const s = fake();
   const one = createStore(s);
-  assert.deepEqual(one.settings, { username: '', lastfmKey: '', show: { album: true, ep: true, single: true } });
-  one.saveSettings({ username: 'dan', show: { ...one.settings.show, ep: false } });
+  assert.deepEqual(one.settings, { username: '' });
+  one.saveSettings({ username: 'dan' });
   const two = createStore(s);
   assert.equal(two.settings.username, 'dan');
-  assert.deepEqual(two.settings.show, { album: true, ep: false, single: true });
   assert.ok([...s.map.keys()].every(k => k.startsWith('in-rotation:')));
 });
 test('people never share data, and case is ignored', () => {
@@ -38,7 +37,7 @@ test('damaged data gives the fallback', () => {
   assert.deepEqual(store.person('dan').get('found', {}), {});
   assert.equal(store.settings.username, '');
   s.map.set('in-rotation:settings', 'null');
-  assert.equal(createStore(s).settings.show.album, true);
+  assert.equal(createStore(s).settings.username, '');
 });
 test('when saving throws, values last until the page closes', () => {
   const store = createStore(fake(0));

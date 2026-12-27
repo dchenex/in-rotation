@@ -1,6 +1,6 @@
 // Decides when a new visit starts, which releases are new in it, and which shelf each goes on.
 // Used by the release check and the wall. Pure rules, no network or page.
-import { byPlays } from './releases.js';
+import { byDate } from './releases.js';
 import { addDays } from './text.js';
 
 export const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
@@ -27,25 +27,30 @@ export function recordFound(found, releases, visitId, today) {
   return next;
 }
 
-/** Sorts releases onto the wall's shelves. `show` says which types are switched on. */
-export function groupReleases(releases, found, visitId, today, show) {
+/** Sorts releases onto the wall's shelves, newest first. Upcoming ones go soonest first. `type` is 'all', 'album', 'ep' or 'single'. */
+export function groupReleases(releases, found, visitId, today, type) {
   const groups = {
     fresh: [], earlier: [], coming: [],
     singles: { fresh: [], earlier: [] },
     special: { items: [], newCount: 0 },
-    newCounts: { album: 0, ep: 0, single: 0 },
+    counts: { all: 0, album: 0, ep: 0, single: 0 }, // every type, whatever is picked
+    anyNew: false,
   };
-  for (const release of [...releases].sort(byPlays)) {
+  for (const release of [...releases].sort(byDate)) {
     const isNew = found[release.seenKey]?.visit === visitId;
     if (release.special) {
       groups.special.items.push(release);
       if (isNew) groups.special.newCount += 1;
+      groups.anyNew ||= isNew;
       continue;
     }
-    if (isNew) groups.newCounts[release.type] += 1;
-    if (!show[release.type]) continue;
+    groups.counts.all += 1;
+    groups.counts[release.type] += 1;
+    groups.anyNew ||= isNew;
+    if (type !== 'all' && type !== release.type) continue;
     if (release.date > today) groups.coming.push(release);
-    else (release.type === 'album' ? groups : groups.singles)[isNew ? 'fresh' : 'earlier'].push(release);
+    // Next to albums, singles and EPs get shelves of their own, because they would bury the albums.
+    else (type !== 'all' || release.type === 'album' ? groups : groups.singles)[isNew ? 'fresh' : 'earlier'].push(release);
   }
   groups.coming.sort((a, b) => a.date.localeCompare(b.date));
   return groups;

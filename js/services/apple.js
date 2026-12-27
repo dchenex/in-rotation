@@ -128,7 +128,13 @@ export function createApple({
       return match ? String(match.artistId) : null;
     },
 
-    /** One album with its songs, or null if Apple doesn't have it. */
+    /** The names of an artist's songs, up to 200. Apple puts the well-known ones first, though it doesn't promise to. */
+    async artistSongs(artistId) {
+      const rows = await ask('lookup', { id: artistId, entity: 'song', limit: 200 }, urgent);
+      return rows.filter(row => row.kind === 'song').map(row => row.trackName ?? '');
+    },
+
+    /** One album with its songs and Apple's id for its artist, or null if Apple doesn't have it. */
     async album(id) {
       const rows = await ask('lookup', { id, entity: 'song', limit: 200 }, urgent);
       const album = rows.find(isAlbum);
@@ -138,7 +144,8 @@ export function createApple({
         number: row.trackNumber ?? 0, disc: row.discNumber ?? 1,
         seconds: Math.round((row.trackTimeMillis ?? 0) / 1000), previewUrl: row.previewUrl ?? null,
       }));
-      return { release: toRelease(album, null), songs: songs.sort((a, b) => a.disc - b.disc || a.number - b.number) };
+      const artistId = album.artistId ?? rows.find(row => row.kind === 'song')?.artistId;
+      return { release: toRelease(album, null), artistId: artistId ? String(artistId) : null, songs: songs.sort((a, b) => a.disc - b.disc || a.number - b.number) };
     },
 
     async albumsById(ids) {
@@ -146,10 +153,20 @@ export function createApple({
       return (await ask('lookup', { id: ids.join(',') }, urgent)).filter(isAlbum).map(row => toRelease(row, null));
     },
 
-    /** Apple's id for an album, when both the artist and the title match, or null. */
-    async findAlbum(artistName, title) {
-      const rows = await ask('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 }, urgent);
+    /**
+     * Apple's id for an album, when both the artist and the title match, or null.
+     * With the artist's own ids it reads their list of albums, because Apple often refuses searches.
+     * `except` is an id that's known not to work.
+     */
+    async findAlbum(artistName, title, artistIds = [], except = null) {
       const same = (a, b) => normalize(cleanTitle(a)) === normalize(cleanTitle(b));
+      if (artistIds.length) {
+        const own = (await ask('lookup', { id: artistIds.join(','), entity: 'album', limit: 200 }, urgent))
+          .filter(row => isAlbum(row) && String(row.collectionId) !== except && same(row.collectionName ?? '', title));
+        const best = own.find(row => row.collectionExplicitness === 'explicit') ?? own[0];
+        if (best) return String(best.collectionId);
+      }
+      const rows = await ask('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 }, urgent);
       const match = rows.find(row => same(row.artistName ?? '', artistName) && same(row.collectionName ?? '', title));
       return match ? String(match.collectionId) : null;
     },

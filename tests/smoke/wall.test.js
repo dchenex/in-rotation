@@ -45,16 +45,32 @@ check('titles with HTML characters show exactly as written', world({ artists: [{
   await page.getByText('<THIS IS FOR> WORLD TOUR FINALE', { exact: true }).waitFor();
   await page.getByText('<img src=x onerror=alert(1)>', { exact: true }).waitFor();
 });
-check('switching singles off hides them, counts them, and is remembered', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'One - Single'), album(2, 'Two - Single'), album(3, 'Three - EP'), album(4, 'Four')] }] }), async (page, w, app) => {
+check('the type picker shows one type at a time, with counts, and starts on All', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'One - Single'), album(2, 'Two - Single'), album(3, 'Three - EP'), album(4, 'Four')] }] }), async (page, w, app) => {
   await app.done();
-  await page.getByRole('button', { name: 'Artist 1, One' }).waitFor();
-  await page.getByRole('button', { name: /^Singles/ }).click();
-  for (let i = 0; i < 2; i++) {
-    await page.getByRole('button', { name: 'Singles (2 new)' }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Artist 1, One' }).count(), 0);
-    await page.getByRole('button', { name: 'Artist 1, Three' }).waitFor();
-    await page.reload();
-  }
+  const picker = page.getByRole('group', { name: 'Show' });
+  const record = name => page.getByRole('button', { name: `Artist 1, ${name}`, exact: true });
+  const on = () => picker.locator('[aria-pressed=true]').textContent();
+  assert.deepEqual(await picker.getByRole('button').allTextContents(), ['All 4', 'Albums 1', 'EPs 1', 'Singles 2']);
+  assert.equal(await on(), 'All 4');
+  await picker.getByRole('button', { name: 'Singles' }).press('Enter');
+  assert.equal(await on(), 'Singles 2');
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Singles 2');
+  assert.deepEqual([await record('One').count(), await record('Three').count(), await record('Four').count()], [1, 0, 0]);
+  await picker.getByRole('button', { name: 'All' }).click();
+  await record('Four').waitFor();
+});
+check('says when a type has nothing', world(), async (page, w, app) => {
+  await app.done();
+  await page.getByRole('button', { name: /^EPs/ }).click();
+  await page.getByText('No EPs from the last 90 days').waitFor();
+});
+check('each date is on a label centered on the shelf, off the cover', world(), async (page, w, app) => {
+  await app.done();
+  const [cover, label, ledge] = await Promise.all(['.place .sleeve', '.place .holder', '.place .ledge'].map(one => page.locator(one).first().boundingBox()));
+  const middle = box => box.x + box.width / 2;
+  assert.ok(Math.abs(middle(cover) - middle(label)) < 3, `${middle(cover)} and ${middle(label)}`);
+  assert.ok(label.y >= ledge.y && label.y + label.height <= ledge.y + ledge.height);
+  assert.ok(label.y >= cover.y + cover.height - 8);
 });
 check('reissues wait behind a closed button with counts', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'Old (Deluxe)')] }] }), async (page, w, app) => {
   await app.done();
@@ -143,4 +159,10 @@ check('changing the username keeps the two apart', world(), async (page, w, app)
 check('lists artists Apple does not have', world({ artists: [{ id: 1, name: 'Artist 1', plays: 5, albums: [album(1, 'X')] }, { id: 2, name: 'Miss Buttons', plays: 1, noApple: true }] }), async (page, w, app) => {
   await app.done();
   await page.getByText('Miss Buttons').waitFor();
+});
+check('long titles stop at two lines, with the whole title on hover', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'A Very Long Title '.repeat(12).trim())] }] }), async (page, w, app) => {
+  await app.done();
+  const title = page.locator('.caption strong');
+  assert.ok((await title.boundingBox()).height < 42);
+  assert.match(await title.getAttribute('title'), /^A Very Long Title.*Title$/);
 });

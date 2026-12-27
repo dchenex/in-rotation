@@ -27,9 +27,9 @@ minutes the first time to find the few that stats.fm has no Apple ID for.
 
 ## Put it online
 
-It's live at <https://in-rotation.onrender.com/>. [Render](https://render.com) hosts it as a free static site, which means it hands out the page's
-files and nothing else. `render.yaml` holds the settings. Every change merged to `main` goes online
-by itself. To set it up again from scratch:
+It's live at <https://in-rotation.onrender.com/>. [Render](https://render.com) hosts it as a free
+static site, which means it hands out the page's files and nothing else. `render.yaml` holds the
+settings. Every change merged to `main` goes online by itself. To set it up again from scratch:
 
 1. Open <https://render.com/deploy?repo=https://github.com/dchenex/in-rotation> and sign in.
    The repo is private, so Render asks for access to it on GitHub.

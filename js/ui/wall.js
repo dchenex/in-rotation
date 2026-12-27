@@ -1,12 +1,12 @@
 // Draws the My artists tab: the status line, new and earlier albums, singles and reissues.
 // coming.js borrows the status line and the type picker.
 // app.js calls it with everything it needs and swaps the result onto the page.
-import { withoutHidden } from '../rules/releases.js';
+import { byDate, byPopularity, withoutHidden } from '../rules/releases.js';
 import { groupReleases } from '../rules/visits.js';
 import { addDays, count, localDate, shortDate } from '../rules/text.js';
 import { h } from './dom.js';
 import { problem } from './setup.js';
-import { frame, shelf } from './parts.js';
+import { frame, picker, shelf, sortPicker } from './parts.js';
 
 const TYPES = [['all', 'All'], ['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles']];
 const NOUN = { all: 'album', album: 'album', ep: 'EP', single: 'single' };
@@ -34,17 +34,15 @@ export function statusLine(state, actions) {
 }
 
 /** One choice at a time: All, Albums, EPs or Singles, each with its count. */
-export const typePicker = (type, counts, actions) => h('div', { class: 'pick', role: 'group', 'aria-label': 'Show' }, TYPES.map(([id, name]) =>
-  h('button', { 'aria-pressed': String(id === type), 'data-key': `type-${id}`, onClick: () => actions.pickType(id) },
-    name, ' ', h('small', {}, counts[id].toLocaleString('en-US')))));
+export const typePicker = (type, counts, actions) => picker('Show', TYPES.map(([id, name]) => ({ id, name, count: counts[id] })), type, actions.pickType);
 
 export const typeName = type => TYPES.find(([id]) => id === type)[1];
 
 export function renderWall(state, actions) {
-  const { check, type, hidden, today, more, specialOpen } = state;
+  const { check, type, hidden, today, more, specialOpen, artists, charting, sort } = state;
   const hiddenKeys = new Set(hidden.map(artist => artist.key));
   const releases = withoutHidden(check.releases, hiddenKeys);
-  const groups = groupReleases(releases, check.found, check.visit.id, today, type);
+  const groups = groupReleases(releases, check.found, check.visit.id, today, type, sort === 'new' ? byDate : byPopularity(artists, charting));
   const singles = type === 'ep' || type === 'single'; // they come in numbers, so they get smaller records
   const first = check.visit.previousEnd === null;
   const fresh = groups.singles.fresh, old = groups.singles.earlier;
@@ -64,13 +62,13 @@ export function renderWall(state, actions) {
 
   return frame(state, actions,
     statusLine(state, actions),
-    typePicker(type, groups.counts, actions),
+    h('div', { class: 'row' }, typePicker(type, groups.counts, actions), sortPicker(state, actions)),
     nothingNew ? h('p', { class: 'lead' }, 'Nothing new since your last visit')
-      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}, newest first.`),
+      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}${sort === 'new' ? ', newest first.' : singles ? '. The most popular artists on Spotify come first.' : '. Albums on Apple’s charts come first, then the most popular artists on Spotify.'}`),
     newComing > 0 && h('p', {}, h('button', { class: 'link', 'data-key': 'new-coming', onClick: () => actions.openTab('coming') }, count(newComing, 'new upcoming release'))),
     check.status === 'done' && type !== 'all' && !groups.counts[type] && h('p', { class: 'lead' }, `No ${typeName(type)} from the last 90 days`),
-    shelfOf(`fresh-${type}`, groups.fresh, { small: singles, title: first ? 'The last 90 days' : 'New arrivals' }),
-    shelfOf(`earlier-${type}`, groups.earlier, { small: true, title: 'Earlier' }),
+    shelfOf(`fresh-${type}-${sort}`, groups.fresh, { small: singles, title: first ? 'The last 90 days' : 'New arrivals' }),
+    shelfOf(`earlier-${type}-${sort}`, groups.earlier, { small: true, title: 'Earlier' }),
     (fresh.length > 0 || old.length > 0) && h('section', {},
       h('h2', { class: 'sign' }, fresh.length && !first ? 'New singles and EPs' : 'Singles and EPs'),
       shelfOf('singles', fresh, { small: true }),

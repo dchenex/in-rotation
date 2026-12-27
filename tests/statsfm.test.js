@@ -12,8 +12,10 @@ const publicUser = { item: { privacySettings: { profile: true, topArtists: true 
 test('artists are read, and a short page stops the paging', async () => {
   const { api, asked } = serve(() => json(saved('statsfm-artists.json')));
   const artists = await api.topArtists('dan');
-  assert.deepEqual(artists[0], { key: '23626', name: 'John Mayer', plays: 4834, rank: 1, appleIds: ['79888910', '472054'] });
+  assert.deepEqual(artists[0], { key: '23626', name: 'John Mayer', plays: 4834, rank: 1, popularity: artists[0].popularity, appleIds: ['79888910', '472054'] });
   assert.equal(artists.length, 10);
+  const { api: two } = serve(() => json({ items: [{ position: 1, streams: 2, artist: { id: 1, name: 'A', spotifyPopularity: 88 } }, { position: 2, streams: 1, artist: { id: 2, name: 'B' } }] }));
+  assert.deepEqual((await two.topArtists('dan')).map(a => a.popularity), [88, 0]);
   assert.equal(asked.length, 1);
 });
 test('a full page asks for the next, up to 1,000 artists', async () => {

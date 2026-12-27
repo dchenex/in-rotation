@@ -27,8 +27,8 @@ export function recordFound(found, releases, visitId, today) {
   return next;
 }
 
-/** Sorts releases onto the wall's shelves, newest first. Upcoming ones go soonest first. `type` is 'all', 'album', 'ep' or 'single'. */
-export function groupReleases(releases, found, visitId, today, type) {
+/** Sorts releases onto the wall's shelves, in the order `sort` gives. Upcoming ones go soonest first. `type` is 'all', 'album', 'ep' or 'single'. */
+export function groupReleases(releases, found, visitId, today, type, sort = byDate) {
   const groups = {
     fresh: [], earlier: [], coming: [],
     singles: { fresh: [], earlier: [] },
@@ -38,7 +38,7 @@ export function groupReleases(releases, found, visitId, today, type) {
     comingCounts: { all: 0, album: 0, ep: 0, single: 0 },
     anyNew: false,
   };
-  for (const release of [...releases].sort(byDate)) {
+  for (const release of [...releases].sort(sort)) {
     const isNew = found[release.seenKey]?.visit === visitId;
     if (release.special) {
       groups.special.items.push(release);

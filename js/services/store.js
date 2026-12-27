@@ -3,7 +3,7 @@
 
 const PREFIX = 'in-rotation:';
 const CACHE = `${PREFIX}cache:`;
-const DEFAULTS = { username: '' };
+const DEFAULTS = { username: '', sort: 'popular' };
 
 export function createStore(storage) {
   const unsaved = new Map(); // what couldn't be saved, kept until the page closes

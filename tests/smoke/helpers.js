@@ -61,7 +61,7 @@ async function respond(w, url) {
     // stats.fm's search gives every album in this world under its Apple id. `popularity` is a score per song name.
     if (pathname.endsWith('/search')) return w.popularity === 'down' ? failure : json({ items: { albums: w.artists.flatMap(a => a.albums ?? []).map(a => ({ id: a.collectionId, name: a.collectionName, externalIds: { appleMusic: [String(a.collectionId)] } })) } });
     if (pathname.endsWith('/tracks')) return json({ items: Object.entries(w.popularity).map(([name, spotifyPopularity]) => ({ name, spotifyPopularity })) });
-    if (pathname.endsWith('/top/artists')) return json({ items: w.artists.map((a, i) => ({ position: i + 1, streams: a.plays, artist: { id: a.id, name: a.name, externalIds: { appleMusic: a.noApple ? [] : [String(a.id)] } } })) });
+    if (pathname.endsWith('/top/artists')) return json({ items: w.artists.map((a, i) => ({ position: i + 1, streams: a.plays, artist: { id: a.id, name: a.name, spotifyPopularity: a.popularity, externalIds: { appleMusic: a.noApple ? [] : [String(a.id)] } } })) });
     if (pathname.endsWith('/top/albums')) return json({ items: q.get('offset') === '0' ? w.playedAlbums : [] });
     return json({ item: { privacySettings: { profile: w.user !== 'private', topArtists: true } } });
   }

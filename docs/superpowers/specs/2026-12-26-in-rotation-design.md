@@ -2,7 +2,7 @@
 
 **Changed on 26 December 2026, after Daniel tried the beta.** These replace what the sections below say:
 
-- Every shelf is newest first. Coming up is soonest first.
+- My artists and All new releases open with the most popular first, because newest first buried the bigger releases. A “Newest” choice sorts by date, and the page remembers the pick. Both go by Apple’s charts. On My artists, releases that aren’t on a chart follow, by how popular the artist is on Spotify, which stats.fm gives with the artist list. Coming up is soonest first.
 - An album shows all its songs, in album order. Popularity adds a bar (Spotify’s score, from stats.fm) and stars (the top songs). It no longer sorts them.
 - The third tab is now “Best by year” and includes this year. Critics’ lists cover 2015 on: Pazz & Jop to 2017, Uproxx to 2024, then Metacritic’s average scores.
 - One Apple link per album: the iTunes badge when there are clips, otherwise Apple Music.

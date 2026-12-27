@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { beginVisit, recordFound, groupReleases } from '../js/rules/visits.js';
 
 const HOUR = 3600000, T = 1_800_000_000_000, TODAY = '2026-12-26';
-const ALL = { album: true, ep: true, single: true };
 const rel = (id, over = {}) => ({ id, seenKey: id, title: id, date: '2026-12-01', type: 'album', special: false, plays: 1, ...over });
 const album = rel('album');
 const ids = list => list.map(r => r.id);
@@ -52,6 +51,11 @@ test('other groups sort by date, newest first, then by plays on the same day', (
   const g = group([on('old', '2026-11-01', 99), on('new', '2026-12-20', 1), on('newToo', '2026-12-20', 5), on('c', '2026-11-02', 9), on('d', '2026-11-03', 1),
     on('s1', '2026-11-01', 9, { type: 'single' }), on('s2', '2026-12-01', 1, { type: 'ep' }), on('r1', '2026-11-01', 9, { special: true }), on('r2', '2026-12-01', 1, { special: true })], { c: 1, d: 1 });
   assert.deepEqual([ids(g.fresh), ids(g.earlier), ids(g.singles.fresh), ids(g.special.items)], [['newToo', 'new', 'old'], ['d', 'c'], ['s2', 's1'], ['r2', 'r1']]);
+});
+test('groups follow the sort they are given, except coming ones', () => {
+  const byName = (a, b) => a.id.localeCompare(b.id);
+  const g = groupReleases([rel('b', { date: '2026-12-20' }), rel('a'), rel('d', { date: '2027-01-01' }), rel('c', { date: '2027-02-01' })], {}, 2, TODAY, 'all', byName);
+  assert.deepEqual([ids(g.earlier), ids(g.coming)], [['a', 'b'], ['d', 'c']]);
 });
 test('EPs and singles go to their own shelves', () => {
   const g = group([rel('ep', { type: 'ep' }), rel('one', { type: 'single' })], { one: 1 });

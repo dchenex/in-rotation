@@ -40,7 +40,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - No keys or paid services. Last.fm needs a paid plan for a key, so song popularity comes from stats.fm, then Apple.
 - Songs stay in album order, all showing. Popularity only adds bars and stars.
 - Critics' lists are copied by hand from a named source that was read and checked. Never fill a gap from memory.
-- Releases go newest first within each shelf. Releases that aren't out yet have their own tab, Coming up, which goes soonest first.
+- My artists and All new releases open most popular first, with a Newest choice that the page remembers. On both, albums go by Apple's chart order. Releases that aren't on a chart follow, by the artist's Spotify popularity, from stats.fm. Releases that aren't out yet have their own tab, Coming up, which goes soonest first.
 - Clips are streamed from Apple. Never download, save or cache audio.
 - Show an iTunes badge linking to the album, and "provided courtesy of iTunes", beside clips.
 - Text from outside goes on the page with `textContent`, never `innerHTML`.

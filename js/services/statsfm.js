@@ -48,10 +48,10 @@ export function createStatsfm({ fetchFn = (...args) => fetch(...args) } = {}) {
       if (profile === false || topArtists === false) throw new StatsfmError('private');
     },
 
-    /** The 1,000 most played artists, most played first. */
+    /** The 1,000 most played artists, most played first. `popularity` is Spotify's, from 0 to 100, for everyone's listening. */
     async topArtists(username) {
       return (await top(username, 'artists', 1000)).map(({ artist, streams, position }) => ({
-        key: String(artist.id), name: artist.name, plays: streams ?? 0, rank: position, appleIds: appleIds(artist),
+        key: String(artist.id), name: artist.name, plays: streams ?? 0, rank: position, popularity: artist.spotifyPopularity ?? 0, appleIds: appleIds(artist),
       }));
     },
 

@@ -1,7 +1,7 @@
 # In Rotation
 
 A web page that shows you new albums, EPs and singles from the 1,000 artists you've played most.
-Two more tabs show popular new albums from anyone, and the best albums of each year since 2015. Pick any
+More tabs show what’s coming up from your artists, popular new albums from anyone, and the best albums of each year since 2015. Pick any
 album to put it on the turntable, hear its songs, and open it in Spotify, Apple Music or
 Album of the Year (AOTY).
 

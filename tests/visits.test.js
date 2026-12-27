@@ -4,7 +4,6 @@ import assert from 'node:assert/strict';
 import { beginVisit, recordFound, groupReleases } from '../js/rules/visits.js';
 
 const HOUR = 3600000, T = 1_800_000_000_000, TODAY = '2026-12-26';
-const ALL = { album: true, ep: true, single: true };
 const rel = (id, over = {}) => ({ id, seenKey: id, title: id, date: '2026-12-01', type: 'album', special: false, plays: 1, ...over });
 const album = rel('album');
 const ids = list => list.map(r => r.id);
@@ -53,6 +52,11 @@ test('other groups sort by date, newest first, then by plays on the same day', (
     on('s1', '2026-11-01', 9, { type: 'single' }), on('s2', '2026-12-01', 1, { type: 'ep' }), on('r1', '2026-11-01', 9, { special: true }), on('r2', '2026-12-01', 1, { special: true })], { c: 1, d: 1 });
   assert.deepEqual([ids(g.fresh), ids(g.earlier), ids(g.singles.fresh), ids(g.special.items)], [['newToo', 'new', 'old'], ['d', 'c'], ['s2', 's1'], ['r2', 'r1']]);
 });
+test('groups follow the sort they are given, except coming ones', () => {
+  const byName = (a, b) => a.id.localeCompare(b.id);
+  const g = groupReleases([rel('b', { date: '2026-12-20' }), rel('a'), rel('d', { date: '2027-01-01' }), rel('c', { date: '2027-02-01' })], {}, 2, TODAY, 'all', byName);
+  assert.deepEqual([ids(g.earlier), ids(g.coming)], [['a', 'b'], ['d', 'c']]);
+});
 test('EPs and singles go to their own shelves', () => {
   const g = group([rel('ep', { type: 'ep' }), rel('one', { type: 'single' })], { one: 1 });
   assert.deepEqual([ids(g.singles.fresh), ids(g.singles.earlier), g.fresh.length], [['ep'], ['one'], 0]);
@@ -71,9 +75,10 @@ test('picking singles or EPs puts them on the main shelves, old ones under earli
   const g = group([rel('old', { type: 'single' }), rel('new', { type: 'single' })], { old: 1 }, 'single');
   assert.deepEqual([ids(g.fresh), ids(g.earlier), g.singles.earlier.length], [['new'], ['old'], 0]);
 });
-test('counts cover every type whatever is picked, but not special ones', () => {
+test('counts cover every type whatever is picked, with coming ones apart, but not special ones', () => {
   const g = group([rel('a'), rel('b', { type: 'single' }), rel('c', { type: 'single', date: '2027-01-01' }), rel('s', { special: true })], { a: 1 }, 'ep');
-  assert.deepEqual(g.counts, { all: 3, album: 1, ep: 0, single: 2 });
+  assert.deepEqual(g.counts, { all: 2, album: 1, ep: 0, single: 1 });
+  assert.deepEqual(g.comingCounts, { all: 1, album: 0, ep: 0, single: 1 });
   assert.equal(g.anyNew, true);
   assert.equal(group([rel('a')], { a: 1 }).anyNew, false);
 });

@@ -1,4 +1,4 @@
-// The pieces the three tabs share: the header, a record, and the walnut shelf with its brass label frames.
+// The pieces the tabs share: the header, a record, and the walnut shelf with its brass label frames.
 import { shortDate } from '../rules/text.js';
 import { h } from './dom.js';
 
@@ -53,6 +53,14 @@ export function shelf({ key, title, label, releases, shown, small, extra = () =>
 }
 
 export const pill = (text, on, onClick, key) => h('button', { class: 'pill', 'aria-pressed': String(on), 'data-key': key ?? `pill-${text}`, onClick }, text);
+
+/** A bar of choices where one is always on. `choices` is a list of { id, name, count }. */
+export const picker = (label, choices, picked, onPick) => h('div', { class: 'pick', role: 'group', 'aria-label': label }, choices.map(({ id, name, count }) =>
+  h('button', { 'aria-pressed': String(id === picked), 'data-key': `${label}-${id}`, onClick: () => onPick(id) },
+    name, count !== undefined && [' ', h('small', {}, count.toLocaleString('en-US'))])));
+
+const SORTS = [{ id: 'popular', name: 'Most popular' }, { id: 'new', name: 'Newest' }];
+export const sortPicker = ({ sort }, actions) => picker('Sort by', SORTS, sort, actions.pickSort);
 
 /** The blue header with folder tabs, around whichever tab is open. */
 export function frame({ tab, tabs, undo }, { openTab, unhide }, ...content) {

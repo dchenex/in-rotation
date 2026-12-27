@@ -2,7 +2,7 @@
 
 **Changed on 26 December 2026, after Daniel tried the beta.** These replace what the sections below say:
 
-- Every shelf is newest first. Coming up is soonest first.
+- My artists and All new releases open with the most popular first, because newest first buried the bigger releases. A “Newest” choice sorts by date, and the page remembers the pick. Both go by Apple’s charts. On My artists, releases that aren’t on a chart follow, by how popular the artist is on Spotify, which stats.fm gives with the artist list. Coming up is soonest first.
 - An album shows all its songs, in album order. Popularity adds a bar (Spotify’s score, from stats.fm) and stars (the top songs). It no longer sorts them.
 - The third tab is now “Best by year” and includes this year. Critics’ lists cover 2015 on: Pazz & Jop to 2017, Uproxx to 2024, then Metacritic’s average scores.
 - One Apple link per album: the iTunes badge when there are clips, otherwise Apple Music.
@@ -39,7 +39,7 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 **The wall**
 
 - Records lean on walnut shelves, each a flat card sleeve with the vinyl peeking out. The date is on a paper card in a brass frame, centered on the shelf edge, so nothing covers the art. Daniel asked for this on 27 December 2026.
-- Below them, a smaller shelf holds earlier albums and those coming up.
+- Below them, a smaller shelf holds earlier albums. Releases that aren’t out yet have their own tab, “Coming up”, soonest first, with the same type picker. Daniel asked for the tab on 27 December 2026.
 - EPs and singles sit on their own small shelves.
 - A closed button opens the reissues, live albums and remixes.
 - Each shelf starts with a few rows, most-played artists first, and a “Show more” button. This keeps a full first visit readable.
@@ -68,7 +68,7 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 
 A second tab shows popular new albums from any artist, whether or not Daniel listens to them. Daniel asked for the tab on 26 December 2026. Its layout and source below are proposals.
 
-- **Tabs:** “My artists”, “All new releases” and “Best of past years” sit at the top of the page like folder tabs. The page opens on My artists.
+- **Tabs:** “My artists”, “Coming up”, “All new releases” and “Best by year” sit at the top of the page like folder tabs. The page opens on My artists.
 - **Layout:** genre buttons, then an “Out this week” shelf for the last 7 days, a “Popular this season” shelf, and a smaller “More from the last 90 days” shelf. An album appears in only one of them.
 - **Turntable:** albums open on the same turntable. It shows Daniel’s play count when the artist is in their top 1,000.
 - **Source:** Apple’s public album charts, one for each of 15 genres plus the overall chart, merged and limited to the last 90 days. A test of the 15 genre charts found 186 different albums released since 10 October 2026.

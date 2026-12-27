@@ -1,7 +1,7 @@
 // Clicks through the setup screen and the My artists wall.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { openPage, world, album, HOUR } from './helpers.js';
+import { openPage, world, album, answer, HOUR } from './helpers.js';
 
 const check = (name, w, run, options) => test(name, async () => {
   const app = await openPage(w, options);
@@ -37,8 +37,8 @@ check('the next visit has new arrivals, and earlier ones below', world(), async 
   const shelf = name => page.locator('section', { has: heading(page, name) });
   await shelf('New arrivals').getByText('Second Album').waitFor();
   assert.equal(await shelf('New arrivals').getByText('First Album').count(), 0);
-  await shelf('Earlier and coming up').getByText('First Album').waitFor();
-  await shelf('Earlier and coming up').getByText('Coming Album').waitFor();
+  await shelf('Earlier').getByText('First Album').waitFor();
+  assert.equal(await page.getByText('Coming Album').count(), 0);
 });
 check('titles with HTML characters show exactly as written', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, '<THIS IS FOR> WORLD TOUR FINALE'), album(2, '<img src=x onerror=alert(1)>')] }] }), async (page, w, app) => {
   await app.done();
@@ -132,8 +132,9 @@ check('a new upcoming album is not “nothing new”', world(), async (page, w, 
   w.artists[0].albums.push(album(13, 'Coming Album', '2027-01-15'));
   await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
   await page.reload(); await app.done();
-  await page.getByText(/1 new upcoming release/).waitFor();
   assert.equal(await page.getByText('Nothing new since your last visit').count(), 0);
+  await page.getByRole('button', { name: '1 new upcoming release' }).click();
+  await page.getByText('Coming Album').waitFor();
 });
 check('says when nothing is new', world(), async (page, w, app) => {
   await app.done();
@@ -165,4 +166,18 @@ check('long titles stop at two lines, with the whole title on hover', world({ ar
   const title = page.locator('.caption strong');
   assert.ok((await title.boundingBox()).height < 42);
   assert.match(await title.getAttribute('title'), /^A Very Long Title.*Title$/);
+});
+check('starts with charting albums and the best known artists, can go newest first, and remembers the pick', world({ artists: [
+  { id: 1, name: 'Small', plays: 99, popularity: 20, albums: [album(1, 'New Small', '2026-12-20')] },
+  { id: 2, name: 'Big', plays: 5, popularity: 90, albums: [album(2, 'Old Big', '2026-11-01'), album(3, 'Mid Big', '2026-12-10')] },
+  { id: 3, name: 'Charting', plays: 1, popularity: 1, albums: [album(4, 'On The Chart', '2026-10-20')] }], charts: { 14: answer({ feed: { entry: [{ 'im:name': { label: 'On The Chart' }, 'im:artist': { label: 'Artist 1' }, id: { label: 'https://music.apple.com/us/album/4', attributes: { 'im:id': '4' } }, 'im:releaseDate': { label: '2026-10-20T00:00:00-07:00' } }] } }) } }), async (page, w, app) => {
+  await app.done();
+  const titles = () => page.locator('.caption strong').allTextContents();
+  await page.locator('.place').first().getByText('On The Chart').waitFor(); // the charts can land after the check
+  assert.deepEqual(await titles(), ['On The Chart', 'Mid Big', 'Old Big', 'New Small']);
+  await page.getByRole('button', { name: 'Newest' }).click();
+  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'On The Chart']);
+  await page.reload();
+  await app.done();
+  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'On The Chart']);
 });

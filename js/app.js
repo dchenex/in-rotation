@@ -1,7 +1,7 @@
 // Starts the page, holds everything on screen in `state`, and connects the services to the screens.
 // Screens never talk to a service themselves: they call one of the `actions` below.
 import { createChecker } from './check.js';
-import { chartShelves, GENRES, mergeCharts } from './rules/charts.js';
+import { GENRES, mergeCharts } from './rules/charts.js';
 import { myRanking, playedToRelease, playsFor, yearsOffered } from './rules/past-years.js';
 import { canCompare, scoreByName, scoreByPlace } from './rules/songs.js';
 import { addDays, count, localDate, normalize } from './rules/text.js';
@@ -12,6 +12,7 @@ import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
 import { renderAllReleases } from './ui/all-releases.js';
 import { renderBestOf } from './ui/best-of.js';
+import { renderComing } from './ui/coming.js';
 import { focusKey, replaceContent } from './ui/dom.js';
 import { renderSetup } from './ui/setup.js';
 import { renderTurntable, updateTurntable } from './ui/turntable.js';
@@ -37,14 +38,14 @@ const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
 
-const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best by year' }];
+const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'coming', name: 'Coming up' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best by year' }];
 
 const state = {
   screen: store.settings.username ? 'shop' : 'setup', // or 'turntable'
   tab: 'mine',
   setup: { name: store.settings.username, looking: false, reason: null, canCancel: false },
   check: null,        // the latest news from the release check
-  type: 'all',        // which type My artists shows
+  types: { mine: 'all', coming: 'all' }, // which type each of these tabs shows
   more: {},           // how many covers each shelf shows, once "Show more" is pressed
   specialOpen: false, // whether the reissues are showing
   open: null,         // the album on the turntable
@@ -64,11 +65,13 @@ function draw() {
   if (state.screen === 'setup') { replaceContent(root, renderSetup(state.setup, setupActions)); return; }
   if (state.screen === 'turntable') return; // it draws itself, so the record keeps spinning
   if (!state.check) return;
-  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo };
+  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo, sort: store.settings.sort };
   if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
   if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
-  replaceContent(root, renderWall({
-    ...shared, check: state.check, username: store.settings.username, type: state.type,
+  const artists = person().get('artists', null)?.list ?? [];
+  const render = state.tab === 'coming' ? renderComing : renderWall;
+  replaceContent(root, render({
+    ...shared, check: state.check, username: store.settings.username, type: state.types[state.tab], artists, charting: charting(),
     hidden: person().get('hidden', []), saving: store.working(), specialOpen: state.specialOpen,
   }, shopActions));
 }
@@ -113,6 +116,7 @@ function onCheck(check) {
     store.saveSettings({ username: setup.name });
     state.screen = 'shop';
     state.setup = { ...setup, looking: false, reason: null };
+    loadCharts();
   }
   state.check = check;
   draw();
@@ -149,7 +153,8 @@ const shopActions = {
   },
   checkAgain() { checker.start({ username: store.settings.username, force: true }); },
   retry() { checker.retry(); focusKey(root, 'again'); },
-  pickType(type) { state.type = type; draw(); },
+  pickType(type) { state.types[state.tab] = type; draw(); },
+  pickSort(sort) { store.saveSettings({ sort }); draw(); },
   toggleSpecial() { state.specialOpen = !state.specialOpen; draw(); },
   showMore(key, shown, step, list) {
     state.more[key] = shown + step;
@@ -181,7 +186,7 @@ function offerUndo(artist) {
   undoTimer = setTimeout(() => { clearUndo(); draw(); }, UNDO_MS);
 }
 
-// --- All new releases ---
+// --- Apple's charts, for All new releases and for what's popular on My artists ---
 
 const CHARTS = [{ id: null, name: 'The overall chart' }, ...GENRES];
 
@@ -213,7 +218,14 @@ async function loadCharts() {
   }));
   if (!charts.loading) return;
   charts.loading = false;
-  if (state.tab === 'all') draw();
+  if (state.tab === 'all' || state.tab === 'mine') draw();
+}
+
+/** Every chart merged, most popular first. Empty until all are in, so My artists reshuffles only once. */
+function charting() {
+  const { lists, loading } = state.charts;
+  if (loading) return [];
+  return mergeCharts({ overall: lists.get(null) ?? [], genres: new Map([...lists].filter(([id]) => id !== null)) }, today(), []);
 }
 
 function chartView() {
@@ -224,7 +236,7 @@ function chartView() {
   const genres = genre === null ? new Map([...charts.lists].filter(([id]) => id !== null)) : new Map();
   return {
     genre, loading: charts.loading, loaded: charts.lists.size, total: CHARTS.length, missing: charts.missing,
-    shelves: chartShelves(mergeCharts({ overall, genres }, today(), artists), today()),
+    releases: mergeCharts({ overall, genres }, today(), artists),
   };
 }
 
@@ -332,7 +344,7 @@ export function openAlbum(release, shelf, line) {
     load: 'loading', popularity: 'none', scores: new Map(),
     leaving: false, playing: null, clipFailed: false,
     // Charts match your artists by name alone, so hiding from there could hide the wrong one.
-    canHide: state.tab === 'mine' && Boolean(release.artistKey), songs: [],
+    canHide: ['mine', 'coming'].includes(state.tab) && Boolean(release.artistKey), songs: [],
     appleUrl: release.appleUrl, copyright: release.copyright, today: today(),
   };
   replaceContent(root, renderTurntable(state.open, tableActions));
@@ -457,4 +469,7 @@ window.addEventListener('popstate', () => {
 history.scrollRestoration = 'manual';
 history.replaceState(null, '');
 draw();
-if (store.settings.username) checker.start({ username: store.settings.username });
+if (store.settings.username) {
+  checker.start({ username: store.settings.username });
+  loadCharts();
+}

@@ -105,3 +105,17 @@ export function byDate(a, b) {
 export function byPlays(a, b) {
   return b.plays - a.plays || b.date.localeCompare(a.date);
 }
+
+/**
+ * Sort order: albums on Apple's charts first, then the artists the most people listen to, then the newest.
+ * Most new releases aren't on a chart and have no play counts yet, so the artist's popularity stands in.
+ * `artists` is your list from stats.fm, and `charting` the charts' albums, most popular first.
+ */
+export function byPopularity(artists, charting = []) {
+  const scores = new Map(artists.map(artist => [artist.key, artist.popularity ?? 0]));
+  const score = release => Math.max(...ownersOf(release).map(owner => scores.get(owner.artistKey) ?? 0));
+  // The chart may hold another copy of an album, so match by name too.
+  const places = new Map(charting.flatMap((release, place) => [[release.id, place], [release.seenKey, place]]));
+  const place = release => places.get(release.id) ?? places.get(release.seenKey) ?? charting.length;
+  return (a, b) => place(a) - place(b) || score(b) - score(a) || byDate(a, b);
+}

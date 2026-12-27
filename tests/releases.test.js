@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate, addDays, normalize } from '../js/rules/text.js';
-import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byPlays, withoutHidden } from '../js/rules/releases.js';
+import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byPlays, byPopularity, withoutHidden } from '../js/rules/releases.js';
 
 const make = (over = {}) => ({ id: '1', seenKey: 'x|y|album', artistKey: 'a', artistName: 'X', title: 'Y', date: '2026-12-01',
   type: 'album', special: false, trackCount: 10, genre: 'Pop', explicit: false, cover: '', appleUrl: '', copyright: '', plays: 1, rank: 1, ...over });
@@ -88,4 +88,19 @@ test('an Apple album becomes a release', () => {
 test('byPlays puts the most played first, then the newest', () => {
   const list = [make({ id: 'a', plays: 1 }), make({ id: 'b', plays: 9, date: '2026-01-01' }), make({ id: 'c', plays: 9 })];
   assert.deepEqual(list.sort(byPlays).map(r => r.id), ['c', 'b', 'a']);
+});
+test('byPopularity puts the best known artists first, then the newest', () => {
+  const sort = byPopularity([{ key: 'big', popularity: 90 }, { key: 'small', popularity: 20 }, { key: 'old copy' }]);
+  const list = [make({ id: 'a', artistKey: 'small', plays: 999 }), make({ id: 'b', artistKey: 'big', date: '2026-01-01' }), make({ id: 'c', artistKey: 'big' }), make({ id: 'd', artistKey: 'old copy' })];
+  assert.deepEqual(list.sort(sort).map(r => r.id), ['c', 'b', 'a', 'd']);
+});
+test('byPopularity goes by the best known of a joint release’s artists', () => {
+  const [joint] = mergeDuplicates([make({ id: 'j', artistKey: 'small', plays: 90 }), make({ id: 'j', artistKey: 'big', plays: 5 })]);
+  const list = [make({ id: 'm', artistKey: 'middle' }), joint];
+  assert.deepEqual(list.sort(byPopularity([{ key: 'big', popularity: 90 }, { key: 'middle', popularity: 50 }, { key: 'small', popularity: 20 }])).map(r => r.id), ['j', 'm']);
+});
+test('byPopularity puts albums on the charts first, in chart order, whichever copy the chart has', () => {
+  const chart = [make({ id: 'x', seenKey: 'second' }), make({ id: 'f' })];
+  const list = [make({ id: 'a', seenKey: 'a', artistKey: 'big' }), make({ id: 'f', seenKey: 'first' }), make({ id: 's', seenKey: 'second' })];
+  assert.deepEqual(list.sort(byPopularity([{ key: 'big', popularity: 90 }], chart)).map(r => r.id), ['s', 'f', 'a']);
 });

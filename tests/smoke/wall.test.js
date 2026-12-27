@@ -66,7 +66,7 @@ check('says when a type has nothing', world(), async (page, w, app) => {
 });
 check('each date is on a label centered on the shelf, off the cover', world(), async (page, w, app) => {
   await app.done();
-  const [cover, label, ledge] = await Promise.all(['.place .sleeve', '.place .plate', '.place .ledge'].map(one => page.locator(one).first().boundingBox()));
+  const [cover, label, ledge] = await Promise.all(['.place .sleeve', '.place .holder', '.place .ledge'].map(one => page.locator(one).first().boundingBox()));
   const middle = box => box.x + box.width / 2;
   assert.ok(Math.abs(middle(cover) - middle(label)) < 3, `${middle(cover)} and ${middle(label)}`);
   assert.ok(label.y >= ledge.y && label.y + label.height <= ledge.y + ledge.height);

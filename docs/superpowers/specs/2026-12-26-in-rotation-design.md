@@ -38,7 +38,7 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 
 **The wall**
 
-- Records lean on walnut shelves, each a flat card sleeve with the vinyl peeking out. The date is a gold label centered on the shelf edge, so nothing covers the art. Daniel asked for this on 27 December 2026.
+- Records lean on walnut shelves, each a flat card sleeve with the vinyl peeking out. The date is on a paper card in a brass frame, centered on the shelf edge, so nothing covers the art. Daniel asked for this on 27 December 2026.
 - Below them, a smaller shelf holds earlier albums and those coming up.
 - EPs and singles sit on their own small shelves.
 - A closed button opens the reissues, live albums and remixes.

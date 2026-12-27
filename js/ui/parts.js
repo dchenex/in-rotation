@@ -1,4 +1,4 @@
-// The pieces the three tabs share: the header, a record, and the walnut shelf with its gold labels.
+// The pieces the three tabs share: the header, a record, and the walnut shelf with its brass label frames.
 import { shortDate } from '../rules/text.js';
 import { h } from './dom.js';
 
@@ -21,8 +21,8 @@ export function cover(release, { size = 'big', onPick }) {
   h('span', { class: 'sleeve' }, picture(release.cover, size === 'big' ? 440 : 300)));
 }
 
-/** The walnut shelf under a record, with a gold label for its date or rank. */
-export const ledge = label => h('div', { class: 'ledge' }, label && h('span', { class: 'plate' }, label));
+/** The walnut shelf under a record, with a brass frame holding a card for its date or rank. */
+export const ledge = label => h('div', { class: 'ledge' }, label && h('span', { class: 'holder' }, h('span', { class: 'card' }, label)));
 
 /** Long titles and names stop at two lines. Point at one to read the rest. */
 export const caption = (release, extra) => h('div', { class: 'caption' },

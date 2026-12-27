@@ -1,20 +1,16 @@
-// Draws the All new releases tab: genre buttons, then popular new albums from anyone.
+// Draws the All new releases tab: genre buttons, then popular new albums from anyone, by month.
 // app.js works out the shelves and swaps the result onto the page.
-import { chartShelves, GENRES } from '../rules/charts.js';
+import { GENRES } from '../rules/charts.js';
 import { h } from './dom.js';
-import { frame, pill, shelf, sortPicker } from './parts.js';
+import { months } from './months.js';
+import { frame, pill, sortPicker } from './parts.js';
 
 const names = list => new Intl.ListFormat('en').format(list);
 
 export function renderAllReleases(state, actions) {
-  const { genre, releases, sort, today, loading, loaded, total, missing } = state;
-  const shown = (key, step) => state.more[key] ?? step;
-  const key = name => `${name}-${genre ?? 'all'}`; // each genre remembers its own "Show more"
-  const line = (name, title, list, options = {}) => {
-    const step = options.small ? 14 : 10; // two full rows
-    return list.length > 0 && shelf({ key: key(name), title, releases: list, shown: shown(key(name), step), onMore: () => actions.showMore(key(name), shown(key(name), step), step, list), onPick: actions.open, ...options });
-  };
-  const { week, popular, more } = chartShelves(releases, today);
+  const { genre, releases, sort, loading, loaded, total, missing } = state;
+  // The charts give the most popular first. Albums from the same day keep that order.
+  const ordered = sort === 'new' ? [...releases].sort((a, b) => b.date.localeCompare(a.date)) : releases;
 
   return frame(state, actions,
     h('div', {},
@@ -26,9 +22,6 @@ export function renderAllReleases(state, actions) {
     loading && h('p', { role: 'status' }, `Loading Apple’s charts, ${loaded + missing.length} of ${total}…`),
     missing.length > 0 && h('div', { class: 'status' }, h('p', { class: 'notice' }, `${names(missing)} didn’t load. `,
       !loading && h('button', { class: 'button line', 'data-key': 'charts-again', onClick: actions.loadCharts }, 'Try again'))),
-    !releases.length && !loading && h('p', { class: 'lead' }, 'Nothing here from the last 90 days'),
-    sort === 'popular' ? line('top', 'Most popular', releases) : [
-      line('week', 'Out this week', week),
-      line('popular', 'Popular this season', popular),
-      line('more', 'More from the last 90 days', more, { small: true, extra: release => release.genre })]);
+    !releases.length && !loading && h('p', { class: 'lead' }, 'Nothing here from the last three months'),
+    months(ordered, { key: `${genre ?? 'all'}-${sort}` }, state, actions));
 }

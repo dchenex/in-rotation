@@ -89,7 +89,7 @@ test('a long break stretches how far back it looks', async () => {
   await t.checker.start({ username: 'dan' });
   t.now += 200 * 24 * HOUR;
   await t.checker.start({ username: 'dan' });
-  assert.deepEqual(t.since, ['2026-09-27', '2026-12-26']);
+  assert.deepEqual(t.since, ['2026-10-01', '2026-12-26']);
 });
 test('stats.fm down uses the saved artists and says how old they are', async () => {
   const t = setup();
@@ -160,7 +160,7 @@ test('an artist missed after a long break is still looked at that far back', asy
   await t.checker.start({ username: 'dan' });
   t.now += 24 * HOUR; t.since.length = 0; t.releasesFor = async () => [];
   await t.checker.start({ username: 'dan' });
-  assert.deepEqual(t.since, ['2027-02-25', '2026-12-26']);
+  assert.deepEqual(t.since, ['2027-03-01', '2026-12-26']);
 });
 test('checking again in the same visit looks just as far back', async () => {
   const t = setup();
@@ -168,7 +168,7 @@ test('checking again in the same visit looks just as far back', async () => {
   t.now += 200 * 24 * HOUR;
   await t.checker.start({ username: 'dan' });
   await t.checker.start({ username: 'dan', force: true });
-  assert.deepEqual(t.since, ['2026-09-27', '2026-12-26', '2026-12-26']);
+  assert.deepEqual(t.since, ['2026-10-01', '2026-12-26', '2026-12-26']);
 });
 test('an artist whose releases came only in part stays unchecked', async () => {
   const t = setup({ releasesFor: async list => ({ releases: list.map(a => release(a)), incomplete: ['k1'] }) });

@@ -1,4 +1,5 @@
-// The pieces the tabs share: the header, a record, and the walnut shelf with its brass label frames.
+// The pieces the tabs share: the header, a record, and the walnut shelf with its brass label frames,
+// the 45s for singles and EPs, and the hanging signs.
 import { shortDate } from '../rules/text.js';
 import { h } from './dom.js';
 
@@ -51,6 +52,27 @@ export function shelf({ key, title, label, releases, shown, small, extra = () =>
       Array.from({ length: gaps }, (_, i) => place(visible.length + i, { class: 'place gap', 'aria-hidden': 'true' }, ledge()))),
     moreButton(key, shown, releases.length, onMore));
 }
+
+/**
+ * Singles and EPs, as small 45s with a jukebox title card each. They look nothing like the albums,
+ * and take less room, because there are several times as many of them.
+ */
+export function fortyFives({ key, label, releases, shown, extra = () => null, onMore, onPick }) {
+  return h('div', { class: 'shelf-group' },
+    label && h('h3', {}, label),
+    h('div', { class: 'forty-fives' }, releases.slice(0, shown).map(release =>
+      h('button', { class: 'forty-five', 'data-key': `cover-${release.id}`, 'aria-label': `${release.artistName}, ${release.title}`, onClick: () => onPick(release, releases) },
+        h('span', { class: 'disc', 'aria-hidden': 'true' }),
+        picture(release.cover, 160),
+        h('span', { class: 'title-card' },
+          h('strong', { title: release.title }, release.title),
+          h('span', { title: release.artistName }, release.artistName),
+          h('small', {}, [release.type === 'ep' && 'EP', shortDate(release.date), extra(release)].filter(Boolean).join(', ')))))),
+    moreButton(key, shown, releases.length, onMore));
+}
+
+/** A shop sign hanging from a peg, over a set of shelves. */
+export const hangingSign = (text, note) => h('div', { class: 'hanging' }, h('h2', { class: 'sign' }, text), note && h('span', {}, note));
 
 export const pill = (text, on, onClick, key) => h('button', { class: 'pill', 'aria-pressed': String(on), 'data-key': key ?? `pill-${text}`, onClick }, text);
 

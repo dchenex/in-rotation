@@ -1,6 +1,6 @@
 // Decides what each release is: album, EP or single, a reissue or not, a duplicate or not.
 // Used by the Apple reader, the release check and the charts. Pure rules, no network or page.
-import { addDays, normalize } from './text.js';
+import { addDays, normalize, threeMonths } from './text.js';
 
 const ENDING = / - (single|ep)$/i;
 
@@ -88,9 +88,9 @@ export function withoutHidden(releases, hiddenKeys) {
   });
 }
 
-/** How far back to look: 90 days, or to your last visit if that was longer ago, up to a year. */
+/** How far back to look: this month and the two before, or to your last visit if that was longer ago, up to a year. */
 export function windowStart(today, previousVisitEnd) {
-  const usual = addDays(today, -90);
+  const usual = threeMonths(today);
   if (!previousVisitEnd || previousVisitEnd >= usual) return usual;
   const furthest = addDays(today, -365);
   return previousVisitEnd < furthest ? furthest : previousVisitEnd;
@@ -118,4 +118,15 @@ export function byPopularity(artists, charting = []) {
   const places = new Map(charting.flatMap((release, place) => [[release.id, place], [release.seenKey, place]]));
   const place = release => places.get(release.id) ?? places.get(release.seenKey) ?? charting.length;
   return (a, b) => place(a) - place(b) || score(b) - score(a) || byDate(a, b);
+}
+
+/** Splits releases into months, newest month first unless `soonest`. Inside a month the order stays as it was. */
+export function byMonth(releases, soonest = false) {
+  const months = new Map();
+  for (const release of releases) {
+    const month = release.date.slice(0, 7);
+    months.set(month, [...(months.get(month) ?? []), release]);
+  }
+  const list = [...months].map(([month, inside]) => ({ month, releases: inside })).sort((a, b) => a.month.localeCompare(b.month));
+  return soonest ? list : list.reverse();
 }

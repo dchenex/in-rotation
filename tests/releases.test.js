@@ -2,7 +2,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate, addDays, normalize } from '../js/rules/text.js';
-import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byPlays, byPopularity, withoutHidden } from '../js/rules/releases.js';
+import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byMonth, byPlays, byPopularity, withoutHidden } from '../js/rules/releases.js';
+import { monthName } from '../js/rules/text.js';
 
 const make = (over = {}) => ({ id: '1', seenKey: 'x|y|album', artistKey: 'a', artistName: 'X', title: 'Y', date: '2026-12-01',
   type: 'album', special: false, trackCount: 10, genre: 'Pop', explicit: false, cover: '', appleUrl: '', copyright: '', plays: 1, rank: 1, ...over });
@@ -68,9 +69,10 @@ test('hiding one artist keeps a joint album for the other', () => {
   assert.equal(withoutHidden(again, new Set(['a', 'b'])).length, 0);
   assert.equal(withoutHidden([make()], new Set(['z'])).length, 1);
 });
-test('the window is 90 days, stretches to the last visit, and stops at a year', () => {
-  assert.equal(windowStart('2026-12-26', null), '2026-09-27');
-  assert.equal(windowStart('2026-12-26', '2026-12-20'), '2026-09-27');
+test('the window is three calendar months, stretches to the last visit, and stops at a year', () => {
+  assert.equal(windowStart('2026-12-26', null), '2026-10-01');
+  assert.equal(windowStart('2026-12-26', '2026-12-20'), '2026-10-01');
+  assert.equal(windowStart('2027-01-03', null), '2026-11-01');
   assert.equal(windowStart('2026-12-26', '2026-06-01'), '2026-06-01');
   assert.equal(windowStart('2026-12-26', '2024-01-01'), '2025-12-26');
 });
@@ -104,3 +106,10 @@ test('byPopularity puts albums on the charts first, in chart order, whichever co
   const list = [make({ id: 'a', seenKey: 'a', artistKey: 'big' }), make({ id: 'f', seenKey: 'first' }), make({ id: 's', seenKey: 'second' })];
   assert.deepEqual(list.sort(byPopularity([{ key: 'big', popularity: 90 }], chart)).map(r => r.id), ['s', 'f', 'a']);
 });
+test('byMonth keeps the order inside each month, newest month first or soonest first', () => {
+  const list = [make({ id: 'a', date: '2026-12-01' }), make({ id: 'b', date: '2027-01-09' }), make({ id: 'c', date: '2026-12-30' })];
+  const show = months => months.map(one => [one.month, one.releases.map(r => r.id).join('')]);
+  assert.deepEqual(show(byMonth(list)), [['2027-01', 'b'], ['2026-12', 'ac']]);
+  assert.deepEqual(show(byMonth(list, true)), [['2026-12', 'ac'], ['2027-01', 'b']]);
+});
+test('monthName writes a month in full', () => assert.equal(monthName('2026-12'), 'December 2026'));

@@ -14,6 +14,12 @@ export function addDays(date, days) {
   return new Date(Date.UTC(year, month - 1, day + days)).toISOString().slice(0, 10);
 }
 
+/** The first day of the month two before this one, so the shelves always hold three months. */
+export function threeMonths(today) {
+  const [year, month] = today.split('-').map(Number);
+  return new Date(Date.UTC(year, month - 3, 1)).toISOString().slice(0, 10);
+}
+
 /** "Beyoncé & JAY-Z!" becomes "beyonce and jay z", so two spellings of one name match. */
 export function normalize(text) {
   const plain = text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC')
@@ -34,6 +40,12 @@ export function shortDate(date) {
 /** "2026-12-26" becomes "Dec 26, 2026". */
 export function longDate(date) {
   return date ? `${shortDate(date)}, ${date.slice(0, 4)}` : '';
+}
+
+/** "2026-12" becomes "December 2026". */
+export function monthName(month) {
+  const [year, number] = month.split('-').map(Number);
+  return new Date(Date.UTC(year, number - 1, 1)).toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
 /** "1 single", "2 singles", "1,470 times". */

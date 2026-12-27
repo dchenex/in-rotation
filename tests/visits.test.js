@@ -50,30 +50,22 @@ test('other groups sort by date, newest first, then by plays on the same day', (
   const on = (id, date, plays, over) => rel(id, { date, plays, ...over });
   const g = group([on('old', '2026-11-01', 99), on('new', '2026-12-20', 1), on('newToo', '2026-12-20', 5), on('c', '2026-11-02', 9), on('d', '2026-11-03', 1),
     on('s1', '2026-11-01', 9, { type: 'single' }), on('s2', '2026-12-01', 1, { type: 'ep' }), on('r1', '2026-11-01', 9, { special: true }), on('r2', '2026-12-01', 1, { special: true })], { c: 1, d: 1 });
-  assert.deepEqual([ids(g.fresh), ids(g.earlier), ids(g.singles.fresh), ids(g.special.items)], [['newToo', 'new', 'old'], ['d', 'c'], ['s2', 's1'], ['r2', 'r1']]);
+  assert.deepEqual([ids(g.fresh), ids(g.earlier), ids(g.special.items)], [['newToo', 'new', 's2', 'old', 's1'], ['d', 'c'], ['r2', 'r1']]);
 });
 test('groups follow the sort they are given, except coming ones', () => {
   const byName = (a, b) => a.id.localeCompare(b.id);
   const g = groupReleases([rel('b', { date: '2026-12-20' }), rel('a'), rel('d', { date: '2027-01-01' }), rel('c', { date: '2027-02-01' })], {}, 2, TODAY, 'all', byName);
   assert.deepEqual([ids(g.earlier), ids(g.coming)], [['a', 'b'], ['d', 'c']]);
 });
-test('EPs and singles go to their own shelves', () => {
-  const g = group([rel('ep', { type: 'ep' }), rel('one', { type: 'single' })], { one: 1 });
-  assert.deepEqual([ids(g.singles.fresh), ids(g.singles.earlier), g.fresh.length], [['ep'], ['one'], 0]);
-});
 test('a special release of any type goes only to special', () => {
   const g = group([rel('s', { special: true, type: 'single' }), rel('t', { special: true }), rel('u', { special: true, date: '2027-01-01' })], { t: 1 });
   assert.equal(g.special.items.length, 3);
   assert.equal(g.special.newCount, 2);
-  assert.equal(g.fresh.length + g.earlier.length + g.coming.length + g.singles.fresh.length + g.singles.earlier.length, 0);
+  assert.equal(g.fresh.length + g.earlier.length + g.coming.length, 0);
 });
 test('picking one type leaves the others out, on every shelf but special', () => {
   const g = group([rel('album'), rel('one', { type: 'single' }), rel('soon', { type: 'ep', date: '2027-01-01' }), rel('s', { special: true })], {}, 'single');
-  assert.deepEqual([ids(g.fresh), g.coming.length, g.singles.fresh.length, g.special.items.length], [['one'], 0, 0, 1]);
-});
-test('picking singles or EPs puts them on the main shelves, old ones under earlier', () => {
-  const g = group([rel('old', { type: 'single' }), rel('new', { type: 'single' })], { old: 1 }, 'single');
-  assert.deepEqual([ids(g.fresh), ids(g.earlier), g.singles.earlier.length], [['new'], ['old'], 0]);
+  assert.deepEqual([ids(g.fresh), g.coming.length, g.special.items.length], [['one'], 0, 1]);
 });
 test('counts cover every type whatever is picked, with coming ones apart, but not special ones', () => {
   const g = group([rel('a'), rel('b', { type: 'single' }), rel('c', { type: 'single', date: '2027-01-01' }), rel('s', { special: true })], { a: 1 }, 'ep');

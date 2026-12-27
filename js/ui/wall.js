@@ -7,7 +7,7 @@ import { count, localDate, shortDate, threeMonths } from '../rules/text.js';
 import { h } from './dom.js';
 import { months, signed } from './months.js';
 import { problem } from './setup.js';
-import { frame, picker, shelf, sortPicker } from './parts.js';
+import { dots, frame, picker, shelf, sortPicker } from './parts.js';
 
 const TYPES = [['all', 'All'], ['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles']];
 const NOUNS = { all: ['new single or EP', 'new singles and EPs'], ep: ['new EP'], single: ['new single'] };
@@ -17,12 +17,12 @@ export function statusLine(state, actions) {
   const { status, checked, total, unchecked, savedArtistsFrom } = check;
   const n = total.toLocaleString('en-US');
   const text = status === 'failed' ? 'Couldn’t check for new releases'
-    : !total ? (status === 'done' ? 'stats.fm has no plays for this name yet' : 'Reading your artists from stats.fm…')
+    : !total ? (status === 'done' ? 'stats.fm has no plays for this name yet' : 'Reading your artists from stats.fm')
     : checked === total ? `Checked all ${n} artists` : `Checked ${checked.toLocaleString('en-US')} of ${n} artists`;
   return h('div', { class: 'status' },
     h('div', { class: 'row' },
       h('span', {}, h('strong', {}, username), ' ', h('button', { class: 'link', 'data-key': 'change', 'aria-label': 'Change username', onClick: actions.changeUser }, 'change')),
-      h('span', { 'data-status': status }, text),
+      h('span', { 'data-status': status }, text, status === 'running' && dots()),
       status === 'running' && total > 0 && h('progress', { max: total, value: checked, 'aria-label': 'Artists checked' }),
       h('button', { class: 'button line', 'data-key': 'again', 'aria-disabled': status === 'running' ? 'true' : null, onClick: actions.checkAgain }, 'Check again')),
     status === 'failed' && h('p', { class: 'notice' }, problem(check.error.reason, username), ' ',

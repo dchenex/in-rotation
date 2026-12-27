@@ -3,7 +3,7 @@
 import { GENRES } from '../rules/charts.js';
 import { h } from './dom.js';
 import { months } from './months.js';
-import { frame, pill, sortPicker } from './parts.js';
+import { dots, frame, pill, sortPicker } from './parts.js';
 
 const names = list => new Intl.ListFormat('en').format(list);
 
@@ -19,7 +19,7 @@ export function renderAllReleases(state, actions) {
         pill('All', genre === null, () => actions.pickGenre(null)),
         GENRES.map(({ id, name }) => pill(name, genre === id, () => actions.pickGenre(id))))),
     h('div', { class: 'row' }, sortPicker(state, actions)),
-    loading && h('p', { role: 'status' }, `Loading Apple’s charts, ${loaded + missing.length} of ${total}…`),
+    loading && h('p', { role: 'status' }, `Loading Apple’s charts, ${loaded + missing.length} of ${total}`, dots()),
     missing.length > 0 && h('div', { class: 'status' }, h('p', { class: 'notice' }, `${names(missing)} didn’t load. `,
       !loading && h('button', { class: 'button line', 'data-key': 'charts-again', onClick: actions.loadCharts }, 'Try again'))),
     !releases.length && !loading && h('p', { class: 'lead' }, 'Nothing here from the last three months'),

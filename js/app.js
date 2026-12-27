@@ -38,6 +38,7 @@ const player = createPlayer(audio);
 const checker = createChecker({ statsfm, apple, store, onUpdate: onCheck });
 
 const popularityCache = store.cache('song-popularity', DAY);
+const albumCache = store.cache('album-songs', DAY); // names, lengths and links to clips, never the clips
 const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
@@ -414,12 +415,13 @@ function openFromShop(release, shelf, line) {
 /** Puts an album on the turntable. `line` says something about it, such as its place in a list. */
 export function openAlbum(release, shelf, line) {
   player.stop();
+  apple.leaveAlbum();
   const at = shelf.findIndex(other => other.id === release.id);
   const from = Math.max(0, Math.min(at - STRIP / 2, shelf.length - STRIP));
   state.open = {
     release, fullShelf: shelf, shelf: shelf.slice(from, from + STRIP),
     line: typeof line === 'function' ? line(release) : line ?? playsLine(release), lineFor: line,
-    load: 'loading', popularity: 'none', scores: new Map(),
+    load: 'loading', wait: null, popularity: 'none', scores: new Map(),
     leaving: false, playing: null, clipFailed: false,
     // Charts match your artists by name alone, so hiding from there could hide the wrong one.
     canHide: ['mine', 'coming'].includes(state.tab) && Boolean(release.artistKey), songs: [],
@@ -449,24 +451,53 @@ async function forOpenAlbum(work, use, failed) {
   }
 }
 
+/** An album with its songs, from Apple. */
+async function findSongs(release) {
+  // An id can be missing or out of date, so fall back to looking for the names.
+  const barcode = release.id.startsWith('deezer-') ? await deezer.barcode(release.id).catch(() => null) : null;
+  const known = barcode ? await apple.findBarcode(barcode, release.title) : release.id;
+  const album = /^\d+$/.test(known ?? '') ? await apple.album(known) : null;
+  if (album) return album;
+  const mine = (person().get('artists', null)?.list ?? []).find(artist => normalize(artist.name) === normalize(release.artistName));
+  const id = await apple.findAlbum(release.artistName, release.title, mine?.appleIds, release.id);
+  return id ? apple.album(id) : null;
+}
+
+const SLOW_MS = 3000;
+
+/** While Apple keeps an album waiting, says why, and shows the songs and bars from Deezer. */
+async function whileSlow(open) {
+  const pause = ms => new Promise(done => setTimeout(done, ms));
+  const waiting = () => state.open === open && open.load === 'loading';
+  await pause(SLOW_MS);
+  if (!waiting()) return;
+  updateOpen({ wait: apple.wait() });
+  if (!open.songs.length) deezer.songPopularity(open.release).then(list => {
+    const songs = list.map(({ name, seconds }, i) => ({ id: `early-${i}`, name, seconds, previewUrl: null }));
+    if (waiting()) updateOpen({ songs, scores: scoreByName(songs, list), popularity: 'deezer' });
+  }).catch(() => {}); // Apple may still answer
+  while (waiting()) {
+    await pause(5000);
+    if (waiting()) updateOpen({ wait: apple.wait() });
+  }
+}
+
 function loadSongs() {
   const { release } = state.open;
-  updateOpen({ load: 'loading' });
+  updateOpen({ load: 'loading', wait: null });
+  whileSlow(state.open);
   return forOpenAlbum(
     async () => {
-      // An id can be missing or out of date, so fall back to looking for the names.
-      const barcode = release.id.startsWith('deezer-') ? await deezer.barcode(release.id).catch(() => null) : null;
-      const known = barcode ? await apple.findBarcode(barcode, release.title) : release.id;
-      const album = /^\d+$/.test(known ?? '') ? await apple.album(known) : null;
-      if (album) return album;
-      const mine = (person().get('artists', null)?.list ?? []).find(artist => normalize(artist.name) === normalize(release.artistName));
-      const id = await apple.findAlbum(release.artistName, release.title, mine?.appleIds, release.id);
-      return id ? apple.album(id) : null;
+      const saved = albumCache.get(release.id);
+      if (saved) return saved;
+      const album = await findSongs(release);
+      if (album?.songs.length && release.date <= today()) albumCache.set(release.id, album); // before it's out, more clips may come
+      return album;
     },
     album => {
       const songs = album?.songs ?? [];
       updateOpen({
-        load: 'ready', songs,
+        load: 'ready', songs, popularity: 'none', scores: new Map(),
         appleUrl: album?.release.appleUrl || release.appleUrl, copyright: album?.release.copyright || release.copyright,
       });
       if (songs.length > 1) loadPopularity(album);
@@ -541,6 +572,7 @@ const tableActions = {
 
 function leaveTurntable() {
   player.stop();
+  apple.leaveAlbum();
   state.open = null;
 }
 

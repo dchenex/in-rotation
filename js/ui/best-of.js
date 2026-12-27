@@ -3,7 +3,7 @@
 import { aotyYearLink, openBeside } from '../links.js';
 import { count, longDate } from '../rules/text.js';
 import { h } from './dom.js';
-import { cover, frame, ledge, picture, pill } from './parts.js';
+import { cover, dots, frame, ledge, picture, pill } from './parts.js';
 
 const PROBLEMS = {
   private: 'stats.fm is keeping your albums private. Open Settings there, then Privacy, and turn on Top albums.',
@@ -15,7 +15,7 @@ const KINDS = { vote: 'a yearly vote by music critics', scores: 'ranked by the a
 
 export function renderBestOf(state, actions) {
   const { year, years, by, list, ready, today, played, problem, ranked, line } = state;
-  if (!ready) return frame(state, actions, h('p', { role: 'status' }, 'Getting the lists…'));
+  if (!ready) return frame(state, actions, h('p', { role: 'status' }, 'Getting the lists', dots()));
   const releases = ranked.map(one => one.release);
   const pick = release => actions.open(release, releases, line);
   const [first, ...rest] = ranked;
@@ -32,7 +32,7 @@ export function renderBestOf(state, actions) {
         : [`Albums that came out in ${year}${today.startsWith(String(year)) ? ' so far' : ''}, ranked by how often you’ve played them. `, !list && `There’s no ${year} critics’ list here. `],
       h('a', { href: aotyYearLink(year), target: '_blank', rel: 'noopener', onClick: event => { event.preventDefault(); openBeside(event.currentTarget.href); } }, `AOTY’s ${year} list`))),
     problem ? h('div', { class: 'status' }, h('p', { class: 'notice' }, PROBLEMS[problem] ?? PROBLEMS.down, ' ', h('button', { class: 'button line', 'data-key': 'best-again', onClick: actions.loadBest }, 'Try again')))
-      : !played && h('p', { role: 'status' }, 'Getting your most played albums from stats.fm…'),
+      : !played && h('p', { role: 'status' }, 'Getting your most played albums from stats.fm', dots()),
     played && !first && h('p', { class: 'lead' }, `None of your 2,000 most played albums came out in ${year}`),
     first && h('div', { class: 'best' },
       h('div', { class: 'number-one' },

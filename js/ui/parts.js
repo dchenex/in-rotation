@@ -6,6 +6,9 @@ import { h } from './dom.js';
 /** Apple's covers come in any size, so ask for one that fits. */
 const sized = (address, pixels) => address.replace(/\/\d+x\d+bb\b/, `/${pixels}x${pixels}bb`);
 
+/** Three dots that keep moving, after a message about something the app is still looking for. */
+export const dots = () => h('span', { class: 'dots' }, h('i', {}, '.'), h('i', {}, '.'), h('i', {}, '.'));
+
 /** The picture alone. With no cover, or one that won't load, a plain record shows instead. */
 export function picture(address, pixels, alt = '') {
   const image = address && h('img', { src: sized(address, pixels), alt, decoding: 'async', onError: event => event.target.remove() });

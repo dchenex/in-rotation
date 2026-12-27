@@ -1,6 +1,7 @@
 // The first screen: asks for a stats.fm username, and says what's wrong when it can't be used.
 // app.js shows it on a first visit, after "change", or when stats.fm refuses the name.
 import { h } from './dom.js';
+import { dots } from './parts.js';
 
 export function problem(reason, name) {
   if (reason === 'not-found') return `stats.fm has no one called “${name}”. Check the spelling, or copy the name from your profile’s address.`;
@@ -19,5 +20,5 @@ export function renderSetup({ name, looking, reason, canCancel }, { submit, canc
       h('div', { class: 'row' },
         h('button', { class: 'button yellow', 'data-key': 'find', disabled: looking }, 'Find new releases'),
         canCancel && h('button', { class: 'button white', type: 'button', 'data-key': 'cancel', onClick: cancel }, 'Cancel'))),
-    h('p', { role: 'status' }, looking ? `Looking up ${name}…` : reason ? problem(reason, name) : 'Your profile needs to be public.'));
+    h('p', { role: 'status' }, looking ? [`Looking up ${name}`, dots()] : reason ? problem(reason, name) : 'Your profile needs to be public.'));
 }

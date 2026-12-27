@@ -1,0 +1,63 @@
+// Checks what counts as a visit, what counts as new, and how releases are grouped.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { beginVisit, recordFound, groupReleases } from '../js/rules/visits.js';
+
+const HOUR = 3600000, T = 1_800_000_000_000, TODAY = '2026-12-26';
+const ALL = { album: true, ep: true, single: true };
+const rel = (id, over = {}) => ({ id, seenKey: id, title: id, date: '2026-12-01', type: 'album', special: false, plays: 1, ...over });
+const album = rel('album');
+const ids = list => list.map(r => r.id);
+
+test('a visit lasts until six hours without use', () => {
+  const first = beginVisit(null, T);
+  assert.deepEqual(first, { id: 1, lastUsed: T, previousEnd: null });
+  assert.equal(beginVisit(first, T + 5.9 * HOUR).id, 1);
+  assert.deepEqual(beginVisit(first, T + 6 * HOUR), { id: 2, lastUsed: T + 6 * HOUR, previousEnd: T });
+});
+test('an album is new only in the visit that found it', () => {
+  let found = recordFound({}, [album], 1, TODAY);
+  found = recordFound(found, [album], 2, TODAY);
+  assert.equal(found[album.seenKey].visit, 1);
+});
+test('an upcoming album becomes new again once it is out', () => {
+  let found = recordFound({}, [{ ...album, date: '2026-12-30' }], 1, '2026-12-26');
+  found = recordFound(found, [{ ...album, date: '2026-12-30' }], 2, '2026-12-30');
+  assert.deepEqual(found[album.seenKey], { visit: 2, out: true });
+});
+test('recordFound returns a new object', () => {
+  const before = {};
+  assert.notEqual(recordFound(before, [album], 1, TODAY), before);
+  assert.deepEqual(before, {});
+});
+const group = (releases, seen = {}, show = ALL) => {
+  let found = recordFound({}, releases.filter(r => seen[r.id]), 1, TODAY);
+  found = recordFound(found, releases, 2, TODAY);
+  return groupReleases(releases, found, 2, TODAY, show);
+};
+test('future dates go to coming, soonest first, whatever their type', () => {
+  const g = group([rel('later', { date: '2027-02-01', plays: 9 }), rel('soon', { date: '2026-12-27', type: 'single' }), rel('today', { date: TODAY })]);
+  assert.deepEqual(ids(g.coming), ['soon', 'later']);
+  assert.deepEqual(ids(g.fresh), ['today']);
+});
+test('other groups sort by plays, highest first', () => {
+  const g = group([rel('a', { plays: 1 }), rel('b', { plays: 5 }), rel('c', { plays: 1 }), rel('d', { plays: 5 })], { c: 1, d: 1 });
+  assert.deepEqual([ids(g.fresh), ids(g.earlier)], [['b', 'a'], ['d', 'c']]);
+});
+test('EPs and singles go to the rack', () => {
+  const g = group([rel('ep', { type: 'ep' }), rel('one', { type: 'single' })], { one: 1 });
+  assert.deepEqual([ids(g.singles.fresh), ids(g.singles.earlier), g.fresh.length], [['ep'], ['one'], 0]);
+});
+test('a special release of any type goes only to special', () => {
+  const g = group([rel('s', { special: true, type: 'single' }), rel('t', { special: true }), rel('u', { special: true, date: '2027-01-01' })], { t: 1 });
+  assert.equal(g.special.items.length, 3);
+  assert.equal(g.special.newCount, 2);
+  assert.equal(g.fresh.length + g.earlier.length + g.coming.length + g.singles.fresh.length + g.singles.earlier.length, 0);
+});
+test('a type switched off leaves the groups but still counts as new', () => {
+  const g = group([rel('one', { type: 'single' }), rel('two', { type: 'single' }), rel('old', { type: 'single' })], { old: 1 }, { ...ALL, single: false });
+  assert.deepEqual([g.singles.fresh.length, g.singles.earlier.length, g.newCounts], [0, 0, { album: 0, ep: 0, single: 2 }]);
+});
+test('switching a type on puts older ones under earlier', () => {
+  assert.deepEqual(ids(group([rel('old', { type: 'single' })], { old: 1 }).singles.earlier), ['old']);
+});

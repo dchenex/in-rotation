@@ -1,0 +1,110 @@
+{
+  "poll": "Uproxx Music Critics Poll",
+  "years": {
+    "2018": {
+      "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2018-albums/",
+      "albums": [
+        {"rank": 1, "artist": "Kacey Musgraves", "title": "Golden Hour", "appleId": "1440918116"},
+        {"rank": 2, "artist": "Janelle Monáe", "title": "Dirty Computer", "appleId": "1350021308"},
+        {"rank": 3, "artist": "Mitski", "title": "Be the Cowboy", "appleId": "1373892692"},
+        {"rank": 4, "artist": "Pusha T", "title": "DAYTONA", "appleId": "1388853738"},
+        {"rank": 5, "artist": "Cardi B", "title": "Invasion of Privacy", "appleId": "1368156323"},
+        {"rank": 6, "artist": "Lucy Dacus", "title": "Historian", "appleId": "1586490315"},
+        {"rank": 7, "artist": "Ariana Grande", "title": "Sweetener", "appleId": "1399202539"},
+        {"rank": 8, "artist": "The 1975", "title": "A Brief Inquiry into Online Relationships", "appleId": "1435546528"},
+        {"rank": 9, "artist": "boygenius", "title": "boygenius", "appleId": "1586497861"},
+        {"rank": 10, "artist": "Noname", "title": "Room 25", "appleId": "1639156399"}
+      ]
+    },
+    "2019": {
+      "source": "https://uproxx.com/critic-polls/best-albums-of-the-year-2019-music-critics-poll/",
+      "albums": [
+        {"rank": 1, "artist": "Lana Del Rey", "title": "Norman Fucking Rockwell!", "appleId": "1474669063"},
+        {"rank": 2, "artist": "Billie Eilish", "title": "WHEN WE ALL FALL ASLEEP, WHERE DO WE GO?", "appleId": "1450695723"},
+        {"rank": 3, "artist": "Tyler, The Creator", "title": "IGOR", "appleId": "1463409338"},
+        {"rank": 4, "artist": "Purple Mountains", "title": "Purple Mountains", "appleId": "1456510195"},
+        {"rank": 5, "artist": "Vampire Weekend", "title": "Father of the Bride", "appleId": "1454428976"},
+        {"rank": 6, "artist": "Angel Olsen", "title": "All Mirrors", "appleId": "1472009368"},
+        {"rank": 7, "artist": "Weyes Blood", "title": "Titanic Rising", "appleId": "1450550344"},
+        {"rank": 8, "artist": "Sharon Van Etten", "title": "Remind Me Tomorrow", "appleId": "1436857685"},
+        {"rank": 9, "artist": "Jenny Lewis", "title": "On the Line", "appleId": "1449905465"},
+        {"rank": 10, "artist": "FKA twigs", "title": "MAGDALENE", "appleId": "1477652618"}
+      ]
+    },
+    "2020": {
+      "source": "https://uproxx.com/critic-polls/the-2020-uproxx-music-critics-poll/",
+      "albums": [
+        {"rank": 1, "artist": "Fiona Apple", "title": "Fetch the Bolt Cutters", "appleId": "1507811635"},
+        {"rank": 2, "artist": "Phoebe Bridgers", "title": "Punisher", "appleId": "1504699857"},
+        {"rank": 3, "artist": "Taylor Swift", "title": "folklore", "appleId": "1524801260"},
+        {"rank": 4, "artist": "Waxahatchee", "title": "Saint Cloud", "appleId": "1839033130"},
+        {"rank": 5, "artist": "Run The Jewels", "title": "RTJ4", "appleId": "1518054890"},
+        {"rank": 6, "artist": "HAIM", "title": "Women in Music Pt. III", "appleId": "1500345235"},
+        {"rank": 7, "artist": "Dua Lipa", "title": "Future Nostalgia", "appleId": "1538003494"},
+        {"rank": 8, "artist": "Freddie Gibbs & The Alchemist", "title": "Alfredo", "appleId": "1513978902"},
+        {"rank": 9, "artist": "Bob Dylan", "title": "Rough and Rowdy Ways", "appleId": "1512248541"},
+        {"rank": 10, "artist": "The Weeknd", "title": "After Hours", "appleId": "1499378108"}
+      ]
+    },
+    "2021": {
+      "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2021-albums/",
+      "albums": [
+        {"rank": 1, "artist": "Japanese Breakfast", "title": "Jubilee", "appleId": "1553364590"},
+        {"rank": 2, "artist": "Olivia Rodrigo", "title": "SOUR", "appleId": "1560735414"},
+        {"rank": 3, "artist": "Tyler, The Creator", "title": "CALL ME IF YOU GET LOST", "appleId": "1573484415"},
+        {"rank": 4, "artist": "Turnstile", "title": "GLOW ON", "appleId": "1576430192"},
+        {"rank": 5, "artist": "Jazmine Sullivan", "title": "Heaux Tales", "appleId": "1547280994"},
+        {"rank": 6, "artist": "The War on Drugs", "title": "I Don't Live Here Anymore", "appleId": "1576851901"},
+        {"rank": 7, "artist": "Lucy Dacus", "title": "Home Video", "appleId": "1586471742"},
+        {"rank": 8, "artist": "Floating Points, Pharoah Sanders & London Symphony Orchestra", "title": "Promises", "appleId": "1550697816"},
+        {"rank": 9, "artist": "Low", "title": "HEY WHAT", "appleId": "1568438773"},
+        {"rank": 10, "artist": "Dry Cleaning", "title": "New Long Leg", "appleId": "1549505079"}
+      ]
+    },
+    "2022": {
+      "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2022-albums/",
+      "albums": [
+        {"rank": 1, "artist": "Beyoncé", "title": "RENAISSANCE", "appleId": "1630005298"},
+        {"rank": 2, "artist": "Big Thief", "title": "Dragon New Warm Mountain I Believe In You", "appleId": "1591284600"},
+        {"rank": 3, "artist": "Kendrick Lamar", "title": "Mr. Morale & The Big Steppers", "appleId": "1626195790"},
+        {"rank": 4, "artist": "The Weeknd", "title": "Dawn FM", "appleId": "1603171516"},
+        {"rank": 5, "artist": "Wet Leg", "title": "Wet Leg", "appleId": "1594742869"},
+        {"rank": 6, "artist": "Alvvays", "title": "Blue Rev", "appleId": "1651269389"},
+        {"rank": 7, "artist": "Alex G", "title": "God Save the Animals", "appleId": "1621299044"},
+        {"rank": 8, "artist": "ROSALÍA", "title": "MOTOMAMI", "appleId": "1607918350"},
+        {"rank": 9, "artist": "Bad Bunny", "title": "Un Verano Sin Ti", "appleId": "1622045624"},
+        {"rank": 10, "artist": "Ethel Cain", "title": "Preacher's Daughter", "appleId": "1619405400"}
+      ]
+    },
+    "2023": {
+      "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2023-albums/",
+      "albums": [
+        {"rank": 1, "artist": "boygenius", "title": "the record", "appleId": "1666138312"},
+        {"rank": 2, "artist": "Olivia Rodrigo", "title": "GUTS", "appleId": "1694386825"},
+        {"rank": 3, "artist": "Wednesday", "title": "Rat Saw God", "appleId": "1660028568"},
+        {"rank": 4, "artist": "Sufjan Stevens", "title": "Javelin", "appleId": "1700723922"},
+        {"rank": 5, "artist": "Caroline Polachek", "title": "Desire, I Want to Turn Into You", "appleId": "1669095245"},
+        {"rank": 6, "artist": "SZA", "title": "SOS", "appleId": "1657869377"},
+        {"rank": 7, "artist": "Mitski", "title": "The Land Is Inhospitable and So Are We", "appleId": "1697335341"},
+        {"rank": 8, "artist": "billy woods & Kenny Segal", "title": "Maps", "appleId": "1677218223"},
+        {"rank": 9, "artist": "Kelela", "title": "Raven", "appleId": "1652665077"},
+        {"rank": 10, "artist": "Lana Del Rey", "title": "Did you know that there's a tunnel under Ocean Blvd", "appleId": "1655349115"}
+      ]
+    },
+    "2024": {
+      "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2024-albums/",
+      "albums": [
+        {"rank": 1, "artist": "Charli xcx", "title": "BRAT", "appleId": "1739079974"},
+        {"rank": 2, "artist": "Kendrick Lamar", "title": "GNX", "appleId": "1781270319"},
+        {"rank": 3, "artist": "Doechii", "title": "Alligator Bites Never Heal", "appleId": "1763934442"},
+        {"rank": 4, "artist": "MJ Lenderman", "title": "Manning Fireworks", "appleId": "1749088991"},
+        {"rank": 5, "artist": "Waxahatchee", "title": "Tigers Blood", "appleId": "1772253426"},
+        {"rank": 6, "artist": "Beyoncé", "title": "COWBOY CARTER", "appleId": "1738363766"},
+        {"rank": 7, "artist": "Tyler, The Creator", "title": "CHROMAKOPIA", "appleId": "1776500452"},
+        {"rank": 8, "artist": "Cindy Lee", "title": "Diamond Jubilee", "appleId": null},
+        {"rank": 9, "artist": "The Cure", "title": "Songs Of A Lost World", "appleId": "1768728131"},
+        {"rank": 10, "artist": "Sabrina Carpenter", "title": "Short n' Sweet", "appleId": "1750307020"}
+      ]
+    }
+  }
+}

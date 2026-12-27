@@ -19,7 +19,7 @@ const newest = page => page.getByRole('button', { name: 'Newest' }).click();
 check('loads once a day', world({ charts: charts() }), async (page, w, app) => {
   await app.done();
   await open(page); await newest(page);
-  const week = page.locator('section', { has: page.getByRole('heading', { name: 'Out this week' }) });
+  const week = page.locator('section', { has: page.getByRole('heading', { name: 'December 2026' }) });
   await week.getByText('Big One').waitFor();
   await page.getByText('Popular new albums from Apple’s charts, not every release.').waitFor();
   // Albums show as soon as the first chart is in, so wait for all sixteen before counting.
@@ -45,7 +45,7 @@ check('albums open on the turntable, with plays for your own artists', world({ c
   await page.getByText('You’ve played Artist 1 1,470 times. Your #1.').waitFor();
   assert.equal(await page.getByRole('button', { name: 'Not my artist' }).count(), 0);
   await page.goBack();
-  await page.getByRole('heading', { name: 'Most popular' }).waitFor();
+  await page.getByRole('heading', { name: 'December 2026' }).waitFor();
   await page.getByRole('button', { name: 'Someone, Big One' }).click();
   await page.getByRole('heading', { name: 'Big One' }).waitFor();
   assert.equal(await page.getByRole('button', { name: 'Not my artist' }).count(), 0);
@@ -61,10 +61,10 @@ check('a chart that fails is named, and only it is asked again', world({ charts:
   await page.getByText('Cool Jazz').waitFor();
   assert.equal(chartCalls(w), 1);
 });
-check('starts in the charts’ own order, on one shelf', world({ charts: { all: chart(entry(102, 'Autumn', '2026-11-01'), entry(101, 'Big One', '2026-12-24')), 11: chart(entry(103, 'Cool Jazz', '2026-12-25')) } }), async (page, w, app) => {
+check('starts in the charts’ own order, month by month', world({ charts: { all: chart(entry(102, 'Autumn', '2026-11-01'), entry(101, 'Big One', '2026-12-24')), 11: chart(entry(103, 'Cool Jazz', '2026-12-25')) } }), async (page, w, app) => {
   await app.done(); await open(page);
   await page.getByText(/^Loading Apple’s charts/).waitFor({ state: 'detached' });
-  assert.deepEqual(await page.locator('.caption strong').allTextContents(), ['Autumn', 'Big One', 'Cool Jazz']);
+  assert.deepEqual(await page.locator('.caption strong').allTextContents(), ['Big One', 'Cool Jazz', 'Autumn']);
   await newest(page);
   assert.deepEqual(await page.locator('.caption strong').allTextContents(), ['Cool Jazz', 'Big One', 'Autumn']);
 });

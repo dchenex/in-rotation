@@ -136,7 +136,7 @@ check('an out-of-date Apple id falls back to a search', small({ songs: { 11: () 
       await page.getByRole('button', { name: 'Play Alpha' }).click();
       await page.getByText('Playing Alpha').waitFor();
       await back();
-      await page.getByRole('heading', { name: 'The last 90 days' }).waitFor();
+      await page.getByRole('heading', { name: 'December 2026' }).waitFor();
       assert.equal(await page.evaluate(() => scrollY), before);
       assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Artist 1, Title 18');
       assert.equal(await page.evaluate(() => window.inRotationAudio.paused), true);
@@ -146,7 +146,7 @@ check('an out-of-date Apple id falls back to a search', small({ songs: { 11: () 
 check('a double click on Back stays in the app', small(), async page => {
   await pick(page, 'First Album');
   await page.getByRole('button', { name: 'Back to the wall' }).dblclick();
-  await page.getByRole('heading', { name: 'The last 90 days' }).waitFor();
+  await page.getByRole('heading', { name: 'December 2026' }).waitFor();
 });
 check('“Not my artist” hides them until shown again', small(), async (page, w, app) => {
   await app.done();

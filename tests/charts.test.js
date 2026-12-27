@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { GENRES, chartShelves, mergeCharts } from '../js/rules/charts.js';
+import { GENRES, mergeCharts } from '../js/rules/charts.js';
 import { createApple } from '../js/services/apple.js';
 
 const saved = JSON.parse(readFileSync(new URL('./fixtures/chart-hiphop.json', import.meta.url)));
@@ -38,7 +38,7 @@ test('the overall order first, then the best genre place, newer date, title', ()
   assert.deepEqual(ids(list), ['o1', 'o2', 'c', 'b', 'a', 'y', 'x']);
 });
 test('old, future, short and reissued ones are left out', () => {
-  assert.deepEqual(ids(merge([rel('old', { date: '2026-09-26' }), rel('edge', { date: '2026-09-27' }), rel('future', { date: '2026-12-27' }), rel('today', { date: TODAY }),
+  assert.deepEqual(ids(merge([rel('old', { date: '2026-09-30' }), rel('edge', { date: '2026-10-01' }), rel('future', { date: '2026-12-27' }), rel('today', { date: TODAY }),
     rel('ep', { type: 'ep' }), rel('single', { type: 'single' }), rel('live', { special: true })])), ['edge', 'today']);
 });
 test('your own artists carry their plays, matched by name', () => {
@@ -47,15 +47,4 @@ test('your own artists carry their plays, matched by name', () => {
 });
 test('clean and explicit copies count once, explicit kept', () => {
   assert.deepEqual(ids(merge([rel('clean', { seenKey: 's' }), rel('dirty', { seenKey: 's', explicit: true })])), ['dirty']);
-});
-test('no album is on two shelves', () => {
-  const list = [rel('w', { date: '2026-12-20' }), rel('old', { date: '2026-12-19' }), ...Array.from({ length: 12 }, (_, i) => rel(`p${i}`))];
-  const { week, popular, more } = chartShelves(list, TODAY);
-  assert.deepEqual([ids(week), popular.length, popular[0].id, ids(more)], [['w'], 10, 'old', ['p9', 'p10', 'p11']]);
-});
-test('every shelf is newest first, and the ten most popular are still the ones on their shelf', () => {
-  const list = [rel('w1', { date: '2026-12-21' }), rel('w2', { date: '2026-12-25' }),
-    ...Array.from({ length: 12 }, (_, i) => rel(`p${i}`, { date: `2026-11-${10 + i}` }))];
-  const { week, popular, more } = chartShelves(list, TODAY);
-  assert.deepEqual([ids(week), ids(popular), ids(more)], [['w2', 'w1'], ['p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3', 'p2', 'p1', 'p0'], ['p11', 'p10']]);
 });

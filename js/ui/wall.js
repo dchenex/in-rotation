@@ -1,15 +1,16 @@
-// Draws the My artists tab: the status line, new and earlier albums, singles and reissues.
+// Draws the My artists tab: the status line, what's new, a set of shelves for each month, and reissues.
 // coming.js borrows the status line and the type picker.
 // app.js calls it with everything it needs and swaps the result onto the page.
 import { byDate, byPopularity, withoutHidden } from '../rules/releases.js';
 import { groupReleases } from '../rules/visits.js';
-import { addDays, count, localDate, shortDate } from '../rules/text.js';
+import { count, localDate, shortDate, threeMonths } from '../rules/text.js';
 import { h } from './dom.js';
+import { months, signed } from './months.js';
 import { problem } from './setup.js';
 import { frame, picker, shelf, sortPicker } from './parts.js';
 
 const TYPES = [['all', 'All'], ['album', 'Albums'], ['ep', 'EPs'], ['single', 'Singles']];
-const NOUN = { all: 'album', album: 'album', ep: 'EP', single: 'single' };
+const NOUNS = { all: ['new single or EP', 'new singles and EPs'], ep: ['new EP'], single: ['new single'] };
 
 export function statusLine(state, actions) {
   const { check, username, saving } = state;
@@ -40,42 +41,41 @@ export const typeName = type => TYPES.find(([id]) => id === type)[1];
 
 export function renderWall(state, actions) {
   const { check, type, hidden, today, more, specialOpen, artists, charting, sort } = state;
-  const hiddenKeys = new Set(hidden.map(artist => artist.key));
-  const releases = withoutHidden(check.releases, hiddenKeys);
-  const groups = groupReleases(releases, check.found, check.visit.id, today, type, sort === 'new' ? byDate : byPopularity(artists, charting));
-  const singles = type === 'ep' || type === 'single'; // they come in numbers, so they get smaller records
-  const first = check.visit.previousEnd === null;
-  const fresh = groups.singles.fresh, old = groups.singles.earlier;
-  const shown = (key, start) => more[key] ?? start;
-  const shelfOf = (key, list, options) => {
-    const step = options.small ? 14 : 10; // two full rows
-    return list.length > 0 && shelf({ key, releases: list, shown: shown(key, step), onMore: () => actions.showMore(key, shown(key, step), step, list), onPick: actions.open, ...options });
-  };
+  const { visit } = check;
+  const first = visit.previousEnd === null;
+  const isNew = release => check.found[release.seenKey]?.visit === visit.id;
+  // Three months, plus anything new from before them after a long time away.
+  const start = threeMonths(today);
+  const releases = withoutHidden(check.releases, new Set(hidden.map(artist => artist.key)))
+    .filter(release => release.date >= start || (!first && isNew(release)));
+  const groups = groupReleases(releases, check.found, visit.id, today, type, sort === 'new' ? byDate : byPopularity(artists, charting));
+  const { fresh, earlier, special: { items, newCount } } = groups;
 
   // Only say "nothing new" when every artist was checked and nothing new is waiting anywhere on the page.
   const nothingNew = check.status === 'done' && !first && !check.unchecked.length && !groups.anyNew;
-  const newComing = first ? 0 : groups.coming.filter(release => check.found[release.seenKey]?.visit === check.visit.id).length;
-  const since = shortDate(first ? addDays(today, -90) : localDate(new Date(check.visit.previousEnd)));
-  const freshCounts = [groups.fresh.length && count(groups.fresh.length, `new ${NOUN[type]}`), fresh.length && count(fresh.length, 'new single or EP', 'new singles and EPs')].filter(Boolean);
-  const { items, newCount } = groups.special;
+  const newComing = first ? 0 : groups.coming.filter(isNew).length;
+  const since = shortDate(first ? start : localDate(new Date(visit.previousEnd)));
+  const albums = fresh.filter(release => release.type === 'album').length, singles = fresh.length - albums;
+  const freshCounts = [albums && count(albums, 'new album'), singles && count(singles, ...(NOUNS[type] ?? NOUNS.all))].filter(Boolean);
+  const order = sort === 'new' ? 'the newest' : type === 'ep' || type === 'single' ? 'the most popular artists on Spotify'
+    : 'albums on Apple’s charts, then the most popular artists on Spotify';
   const specialCount = !first && newCount ? `${items.length}, ${newCount} new` : items.length;
+  const specialShown = more.special ?? 14;
+  const key = `${type}-${sort}`;
 
   return frame(state, actions,
     statusLine(state, actions),
     h('div', { class: 'row' }, typePicker(type, groups.counts, actions), sortPicker(state, actions)),
     nothingNew ? h('p', { class: 'lead' }, 'Nothing new since your last visit')
-      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}${sort === 'new' ? ', newest first.' : singles ? '. The most popular artists on Spotify come first.' : '. Albums on Apple’s charts come first, then the most popular artists on Spotify.'}`),
+      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}. ${first ? 'Each month starts' : 'Each sign starts'} with ${order}.`),
     newComing > 0 && h('p', {}, h('button', { class: 'link', 'data-key': 'new-coming', onClick: () => actions.openTab('coming') }, count(newComing, 'new upcoming release'))),
-    check.status === 'done' && type !== 'all' && !groups.counts[type] && h('p', { class: 'lead' }, `No ${typeName(type)} from the last 90 days`),
-    shelfOf(`fresh-${type}-${sort}`, groups.fresh, { small: singles, title: first ? 'The last 90 days' : 'New arrivals' }),
-    shelfOf(`earlier-${type}-${sort}`, groups.earlier, { small: true, title: 'Earlier' }),
-    (fresh.length > 0 || old.length > 0) && h('section', {},
-      h('h2', { class: 'sign' }, fresh.length && !first ? 'New singles and EPs' : 'Singles and EPs'),
-      shelfOf('singles', fresh, { small: true }),
-      shelfOf('old-singles', old, { small: true, label: fresh.length > 0 && 'Earlier' })),
+    check.status === 'done' && type !== 'all' && !groups.counts[type] && h('p', { class: 'lead' }, `No ${typeName(type)} from the last three months`),
+    // On a first visit everything is new, so the months say more than one big "New arrivals".
+    !first && signed('New arrivals', fresh, { key: `fresh-${key}` }, state, actions),
+    months(first ? fresh : earlier, { key }, state, actions),
     items.length > 0 && h('section', {},
       h('button', { class: 'button line', 'data-key': 'special', 'aria-expanded': String(specialOpen), onClick: actions.toggleSpecial }, `Reissues, live and remixes (${specialCount})`),
-      specialOpen && shelfOf('special', items, { small: true, extra: release => check.found[release.seenKey]?.visit === check.visit.id && !first && 'New' })),
+      specialOpen && shelf({ key: 'special', releases: items, shown: specialShown, small: true, onPick: actions.open, extra: release => !first && isNew(release) && 'New', onMore: () => actions.showMore('special', specialShown, 14, items) })),
     (hidden.length > 0 || check.unmatched.length > 0) && h('footer', { class: 'small-print' },
       hidden.length > 0 && h('section', {}, h('h3', {}, 'Hidden artists'),
         h('ul', {}, hidden.map(artist => h('li', {}, artist.name, ' ', h('button', { class: 'link', 'data-key': `unhide-${artist.key}`, 'aria-label': `Show ${artist.name} again`, onClick: () => actions.unhide(artist.key) }, 'Show again'))))),

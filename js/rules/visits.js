@@ -31,7 +31,6 @@ export function recordFound(found, releases, visitId, today) {
 export function groupReleases(releases, found, visitId, today, type, sort = byDate) {
   const groups = {
     fresh: [], earlier: [], coming: [],
-    singles: { fresh: [], earlier: [] },
     special: { items: [], newCount: 0 },
     // Every type, whatever is picked. Coming ones are counted apart, because they have their own tab.
     counts: { all: 0, album: 0, ep: 0, single: 0 },
@@ -52,8 +51,7 @@ export function groupReleases(releases, found, visitId, today, type, sort = byDa
     groups.anyNew ||= isNew;
     if (type !== 'all' && type !== release.type) continue;
     if (release.date > today) groups.coming.push(release);
-    // Next to albums, singles and EPs get shelves of their own, because they would bury the albums.
-    else (type !== 'all' || release.type === 'album' ? groups : groups.singles)[isNew ? 'fresh' : 'earlier'].push(release);
+    else groups[isNew ? 'fresh' : 'earlier'].push(release);
   }
   groups.coming.sort((a, b) => a.date.localeCompare(b.date));
   return groups;

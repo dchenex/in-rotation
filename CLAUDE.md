@@ -25,7 +25,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 | `js/rules/` | Pure rules, with no network or page: names and dates, release types, visits, charts, past years, song popularity |
 | `js/services/` | One outside source each: stats.fm, Apple, browser storage, the clip player |
 | `js/links.js` | AOTY and Spotify links, and the AOTY window |
-| `js/ui/` | One screen each, plus `dom.js`, which builds elements safely |
+| `js/ui/` | One screen each, plus `dom.js`, which builds elements safely, and `parts.js` and `months.js`, which the screens share |
 | `data/critics.json` | Critics' top 10s |
 | `tests/`, `tests/smoke/` | Unit tests with saved real answers, and browser tests |
 
@@ -40,6 +40,8 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - No keys or paid services. Last.fm needs a paid plan for a key, so song popularity comes from stats.fm, then Apple.
 - Songs stay in album order, all showing. Popularity only adds bars and stars.
 - Critics' lists are copied by hand from a named source that was read and checked. Never fill a gap from memory.
+- My artists, Coming up and All new releases put releases under a hanging sign for each month (`js/ui/months.js`). My artists and All new releases hold three months: this one and the two before. What's new since the last visit stays on top, under New arrivals.
+- Albums stand on the walnut shelves. Singles and EPs are small 45s with title cards.
 - My artists and All new releases open most popular first, with a Newest choice that the page remembers. On both, albums go by Apple's chart order. Releases that aren't on a chart follow, by the artist's Spotify popularity, from stats.fm. Releases that aren't out yet have their own tab, Coming up, which goes soonest first.
 - Clips are streamed from Apple. Never download, save or cache audio.
 - Show an iTunes badge linking to the album, and "provided courtesy of iTunes", beside clips.

@@ -51,7 +51,7 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
   }
 
   /**
-   * How far back to look for one artist: to the day they were last checked, if that's over 90 days ago.
+   * How far back to look for one artist: to the day they were last checked, if that's before the three months on the shelves.
    * It's kept per artist, so one who was missed after a long break isn't missed for good.
    * Checking again in the same visit looks just as far back, so nothing disappears.
    */

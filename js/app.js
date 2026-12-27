@@ -4,7 +4,7 @@ import { createChecker } from './check.js';
 import { GENRES, mergeCharts } from './rules/charts.js';
 import { myRanking, playedToRelease, playsFor, yearsOffered } from './rules/past-years.js';
 import { canCompare, scoreByName, scoreByPlace } from './rules/songs.js';
-import { addDays, count, localDate, normalize } from './rules/text.js';
+import { count, localDate, normalize, threeMonths } from './rules/text.js';
 import { VISIT_GAP_MS } from './rules/visits.js';
 import { createApple } from './services/apple.js';
 import { createPlayer } from './services/player.js';
@@ -204,7 +204,7 @@ async function loadCharts() {
   }
   charts.loading = queue.length > 0;
   draw();
-  const since = addDays(today(), -90);
+  const since = threeMonths(today());
   await Promise.all(Array.from({ length: 4 }, async () => {
     while (queue.length) {
       const chart = queue.shift();

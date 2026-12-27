@@ -12,7 +12,7 @@ const heading = (page, name) => page.getByRole('heading', { name, exact: true })
 
 check('asks for a username once, then remembers it', world(), async (page, w, app) => {
   await app.done();
-  await heading(page, 'The last 90 days').waitFor();
+  await heading(page, 'December 2026').waitFor();
   await page.getByRole('button', { name: 'Artist 1, First Album' }).waitFor();
   await page.reload();
   await page.getByRole('button', { name: 'Artist 1, First Album' }).waitFor();
@@ -26,7 +26,7 @@ check('says when a name is unknown, private, or stats.fm is down', world({ user:
   w.user = 'down'; await again.click();
   await page.getByText(/stats\.fm isn’t answering/).waitFor();
   w.user = 'public'; await again.click();
-  await heading(page, 'The last 90 days').waitFor();
+  await heading(page, 'December 2026').waitFor();
 });
 check('the next visit has new arrivals, and earlier ones below', world(), async (page, w, app) => {
   await app.done();
@@ -37,7 +37,7 @@ check('the next visit has new arrivals, and earlier ones below', world(), async 
   const shelf = name => page.locator('section', { has: heading(page, name) });
   await shelf('New arrivals').getByText('Second Album').waitFor();
   assert.equal(await shelf('New arrivals').getByText('First Album').count(), 0);
-  await shelf('Earlier').getByText('First Album').waitFor();
+  await shelf('December 2026').getByText('First Album').waitFor();
   assert.equal(await page.getByText('Coming Album').count(), 0);
 });
 check('titles with HTML characters show exactly as written', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, '<THIS IS FOR> WORLD TOUR FINALE'), album(2, '<img src=x onerror=alert(1)>')] }] }), async (page, w, app) => {
@@ -62,11 +62,12 @@ check('the type picker shows one type at a time, with counts, and starts on All'
 check('says when a type has nothing', world(), async (page, w, app) => {
   await app.done();
   await page.getByRole('button', { name: /^EPs/ }).click();
-  await page.getByText('No EPs from the last 90 days').waitFor();
+  await page.getByText('No EPs from the last three months').waitFor();
 });
 check('each date is on a label centered on the shelf, off the cover', world(), async (page, w, app) => {
   await app.done();
-  const [cover, label, ledge] = await Promise.all(['.place .sleeve', '.place .holder', '.place .ledge'].map(one => page.locator(one).first().boundingBox()));
+  // Measured in one go, because the wall is redrawn when the charts arrive.
+  const [cover, label, ledge] = await page.evaluate(() => ['.place .sleeve', '.place .holder', '.place .ledge'].map(one => document.querySelector(one).getBoundingClientRect().toJSON()));
   const middle = box => box.x + box.width / 2;
   assert.ok(Math.abs(middle(cover) - middle(label)) < 3, `${middle(cover)} and ${middle(label)}`);
   assert.ok(label.y >= ledge.y && label.y + label.height <= ledge.y + ledge.height);
@@ -170,14 +171,23 @@ check('long titles stop at two lines, with the whole title on hover', world({ ar
 check('starts with charting albums and the best known artists, can go newest first, and remembers the pick', world({ artists: [
   { id: 1, name: 'Small', plays: 99, popularity: 20, albums: [album(1, 'New Small', '2026-12-20')] },
   { id: 2, name: 'Big', plays: 5, popularity: 90, albums: [album(2, 'Old Big', '2026-11-01'), album(3, 'Mid Big', '2026-12-10')] },
-  { id: 3, name: 'Charting', plays: 1, popularity: 1, albums: [album(4, 'On The Chart', '2026-10-20')] }], charts: { 14: answer({ feed: { entry: [{ 'im:name': { label: 'On The Chart' }, 'im:artist': { label: 'Artist 1' }, id: { label: 'https://music.apple.com/us/album/4', attributes: { 'im:id': '4' } }, 'im:releaseDate': { label: '2026-10-20T00:00:00-07:00' } }] } }) } }), async (page, w, app) => {
+  { id: 3, name: 'Charting', plays: 1, popularity: 1, albums: [album(4, 'On The Chart', '2026-10-20'), album(5, 'Low Oct', '2026-10-25'), album(6, 'Too Old', '2026-09-30')] }], charts: { 14: answer({ feed: { entry: [{ 'im:name': { label: 'On The Chart' }, 'im:artist': { label: 'Artist 1' }, id: { label: 'https://music.apple.com/us/album/4', attributes: { 'im:id': '4' } }, 'im:releaseDate': { label: '2026-10-20T00:00:00-07:00' } }] } }) } }), async (page, w, app) => {
   await app.done();
   const titles = () => page.locator('.caption strong').allTextContents();
-  await page.locator('.place').first().getByText('On The Chart').waitFor(); // the charts can land after the check
-  assert.deepEqual(await titles(), ['On The Chart', 'Mid Big', 'Old Big', 'New Small']);
+  await page.locator('section', { has: heading(page, 'October 2026') }).locator('.place').first().getByText('On The Chart').waitFor(); // the charts can land after the check
+  assert.deepEqual(await titles(), ['Mid Big', 'New Small', 'Old Big', 'On The Chart', 'Low Oct']);
   await page.getByRole('button', { name: 'Newest' }).click();
-  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'On The Chart']);
+  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'Low Oct', 'On The Chart']);
   await page.reload();
   await app.done();
-  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'On The Chart']);
+  assert.deepEqual(await titles(), ['New Small', 'Mid Big', 'Old Big', 'Low Oct', 'On The Chart']);
+});
+check('albums stand on the shelf, and singles and EPs are 45s, under each month', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'Long One'), album(2, 'Short - Single', '2026-12-05'), album(3, 'Middling - EP', '2026-12-04'), album(4, 'Autumn', '2026-11-03')] }] }), async (page, w, app) => {
+  await app.done();
+  assert.deepEqual(await page.locator('.hanging .sign').allTextContents(), ['December 2026', 'November 2026']);
+  const december = page.locator('section', { has: heading(page, 'December 2026') });
+  assert.deepEqual(await december.locator('.caption strong').allTextContents(), ['Long One']);
+  assert.deepEqual(await december.locator('.forty-five small').allTextContents(), ['Dec 5', 'EP, Dec 4']);
+  await december.getByRole('button', { name: 'Artist 1, Short' }).click();
+  await page.getByRole('heading', { name: 'Short' }).waitFor();
 });

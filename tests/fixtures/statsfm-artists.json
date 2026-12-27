@@ -1,0 +1,166 @@
+{
+ "items": [
+  {
+   "position": 1,
+   "streams": 4834,
+   "artist": {
+    "id": 23626,
+    "name": "John Mayer",
+    "externalIds": {
+     "spotify": [
+      "68xuC1qXRhCUvGd4SSM655",
+      "0hEurMDQu99nJRq8pTxO14"
+     ],
+     "appleMusic": [
+      "79888910",
+      "472054"
+     ]
+    }
+   }
+  },
+  {
+   "position": 2,
+   "streams": 3857,
+   "artist": {
+    "id": 8752,
+    "name": "Ed Sheeran",
+    "externalIds": {
+     "spotify": [
+      "6eUKZXaKkcviH0Ku9w2n3V"
+     ],
+     "appleMusic": [
+      "183313439"
+     ]
+    }
+   }
+  },
+  {
+   "position": 3,
+   "streams": 3040,
+   "artist": {
+    "id": 13537,
+    "name": "Kanye West",
+    "externalIds": {
+     "spotify": [
+      "5K4W6rqBFWDnAN6FQUkS6x"
+     ],
+     "appleMusic": [
+      "2715720"
+     ]
+    }
+   }
+  },
+  {
+   "position": 4,
+   "streams": 2833,
+   "artist": {
+    "id": 58988,
+    "name": "Childish Gambino",
+    "externalIds": {
+     "spotify": [
+      "73sIBHcqh3Z3NyqHKZ7FOL"
+     ],
+     "appleMusic": [
+      "466842536"
+     ]
+    }
+   }
+  },
+  {
+   "position": 5,
+   "streams": 2783,
+   "artist": {
+    "id": 24118,
+    "name": "Taylor Swift",
+    "externalIds": {
+     "spotify": [
+      "06HL4z0CvFAxyc27GXpf02"
+     ],
+     "appleMusic": [
+      "159260351"
+     ]
+    }
+   }
+  },
+  {
+   "position": 6,
+   "streams": 2469,
+   "artist": {
+    "id": 59218,
+    "name": "Frank Ocean",
+    "externalIds": {
+     "spotify": [
+      "2h93pZq0e7k5yf4dywlkpM"
+     ],
+     "appleMusic": [
+      "442122051"
+     ]
+    }
+   }
+  },
+  {
+   "position": 7,
+   "streams": 2436,
+   "artist": {
+    "id": 779,
+    "name": "Coldplay",
+    "externalIds": {
+     "spotify": [
+      "4gzpq5DPGxSnKTe4SA8HAU"
+     ],
+     "appleMusic": [
+      "471744"
+     ]
+    }
+   }
+  },
+  {
+   "position": 8,
+   "streams": 2350,
+   "artist": {
+    "id": 18061,
+    "name": "Kendrick Lamar",
+    "externalIds": {
+     "spotify": [
+      "2YZyLoL8N0Wb9xBt1NhZWg"
+     ],
+     "appleMusic": [
+      "368183298"
+     ]
+    }
+   }
+  },
+  {
+   "position": 9,
+   "streams": 2285,
+   "artist": {
+    "id": 11615,
+    "name": "The Weeknd",
+    "externalIds": {
+     "spotify": [
+      "1Xyo4u8uXC1ZmMpatF05PJ"
+     ],
+     "appleMusic": [
+      "479756766"
+     ]
+    }
+   }
+  },
+  {
+   "position": 10,
+   "streams": 2254,
+   "artist": {
+    "id": 25059,
+    "name": "Ariana Grande",
+    "externalIds": {
+     "spotify": [
+      "66CXWjxzNUsdJxJ2JdwvnR"
+     ],
+     "appleMusic": [
+      "412778295"
+     ]
+    }
+   }
+  }
+ ]
+}

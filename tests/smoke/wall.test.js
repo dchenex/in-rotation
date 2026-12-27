@@ -1,0 +1,146 @@
+// Clicks through the setup screen and the My artists wall.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { openPage, world, album, HOUR } from './helpers.js';
+
+const check = (name, w, run, options) => test(name, async () => {
+  const app = await openPage(w, options);
+  try { await run(app.page, w, app); } catch (error) { app.problems.length = 0; await app.close(); throw error; }
+  await app.close();
+});
+const heading = (page, name) => page.getByRole('heading', { name, exact: true });
+
+check('asks for a username once, then remembers it', world(), async (page, w, app) => {
+  await app.done();
+  await heading(page, 'The last 90 days').waitFor();
+  await page.getByRole('button', { name: 'Artist 1, First Album' }).waitFor();
+  await page.reload();
+  await page.getByRole('button', { name: 'Artist 1, First Album' }).waitFor();
+  assert.equal(await page.getByLabel('stats.fm username').count(), 0);
+});
+check('says when a name is unknown, private, or stats.fm is down', world({ user: 'missing' }), async (page, w) => {
+  await page.getByText('stats.fm has no one called “dan”').waitFor();
+  const again = page.getByRole('button', { name: 'Find new releases' });
+  w.user = 'private'; await again.click();
+  await page.getByText(/Settings, then Privacy, and turn on Profile and Top artists/).waitFor();
+  w.user = 'down'; await again.click();
+  await page.getByText(/stats\.fm isn’t answering/).waitFor();
+  w.user = 'public'; await again.click();
+  await heading(page, 'The last 90 days').waitFor();
+});
+check('the next visit has new arrivals, and earlier ones below', world(), async (page, w, app) => {
+  await app.done();
+  w.artists[0].albums.push(album(12, 'Second Album', '2026-12-26'), album(13, 'Coming Album', '2027-01-15'));
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
+  await page.reload();
+  await app.done();
+  const shelf = name => page.locator('section', { has: heading(page, name) });
+  await shelf('New arrivals').getByText('Second Album').waitFor();
+  assert.equal(await shelf('New arrivals').getByText('First Album').count(), 0);
+  await shelf('Earlier and coming up').getByText('First Album').waitFor();
+  await shelf('Earlier and coming up').getByText('Coming Album').waitFor();
+});
+check('titles with HTML characters show exactly as written', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, '<THIS IS FOR> WORLD TOUR FINALE'), album(2, '<img src=x onerror=alert(1)>')] }] }), async (page, w, app) => {
+  await app.done();
+  await page.getByText('<THIS IS FOR> WORLD TOUR FINALE', { exact: true }).waitFor();
+  await page.getByText('<img src=x onerror=alert(1)>', { exact: true }).waitFor();
+});
+check('switching singles off hides them, counts them, and is remembered', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'One - Single'), album(2, 'Two - Single'), album(3, 'Three - EP'), album(4, 'Four')] }] }), async (page, w, app) => {
+  await app.done();
+  await page.getByRole('button', { name: 'Artist 1, One' }).waitFor();
+  await page.getByRole('button', { name: /^Singles/ }).click();
+  for (let i = 0; i < 2; i++) {
+    await page.getByRole('button', { name: 'Singles (2 new)' }).waitFor();
+    assert.equal(await page.getByRole('button', { name: 'Artist 1, One' }).count(), 0);
+    await page.getByRole('button', { name: 'Artist 1, Three' }).waitFor();
+    await page.reload();
+  }
+});
+check('reissues wait behind a closed button with counts', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'Old (Deluxe)')] }] }), async (page, w, app) => {
+  await app.done();
+  const button = page.getByRole('button', { name: /^Reissues, live and remixes/ });
+  assert.equal(await button.textContent(), 'Reissues, live and remixes (1)');
+  assert.equal(await page.getByText('Old (Deluxe)').count(), 0);
+  await button.click();
+  await page.getByText('Old (Deluxe)').waitFor();
+  w.artists[0].albums.push(album(2, 'Older (Remastered)'));
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
+  await page.reload(); await app.done();
+  assert.equal(await button.textContent(), 'Reissues, live and remixes (2, 1 new)');
+});
+check('Show more adds ten and keeps your place', world({ artists: Array.from({ length: 35 }, (_, i) => ({ id: i + 1, name: `N${i}`, plays: 100 - i, albums: [album(i + 1, `Title ${i + 1}`)] })) }), async (page, w, app) => {
+  await app.done();
+  const covers = page.getByRole('button', { name: /^Artist 1, Title/ });
+  assert.equal(await covers.count(), 10);
+  assert.equal(await covers.first().getAttribute('aria-label'), 'Artist 1, Title 1');
+  const more = page.getByRole('button', { name: 'Show more' });
+  await more.scrollIntoViewIfNeeded();
+  const before = await page.evaluate(() => scrollY);
+  await more.press('Enter');
+  assert.equal(await covers.count(), 20);
+  assert.equal(await page.evaluate(() => scrollY), before);
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Show more');
+  await more.press('Enter'); await more.press('Enter');
+  assert.equal(await covers.count(), 35);
+  assert.equal(await page.evaluate(() => document.activeElement.getAttribute('aria-label')), 'Artist 1, Title 31');
+});
+check('a failed batch can be tried again', world({ lookupFails: ids => ids.includes('1'), artists: Array.from({ length: 101 }, (_, i) => ({ id: i + 1, name: `N${i}`, plays: 200 - i, albums: [album(i + 1, `Title ${i + 1}`)] })) }), async (page, w, app) => {
+  await page.getByText('Title 101').waitFor();
+  await page.clock.runFor(6000); await page.waitForTimeout(200); await page.clock.runFor(16000);
+  await page.getByText('100 artists weren’t checked').waitFor();
+  w.lookupFails = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await page.getByText('Title 1', { exact: true }).waitFor();
+  assert.equal(await page.getByText(/weren’t checked/).count(), 0);
+});
+check('a saved wall stays up when stats.fm refuses', world(), async (page, w, app) => {
+  await app.done();
+  w.user = 'private';
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 2 * HOUR));
+  await page.reload();
+  await page.getByText(/“dan” is private/).waitFor();
+  await page.getByText('First Album').waitFor();
+  w.user = 'public';
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await app.done();
+  assert.equal(await page.getByText(/is private/).count(), 0);
+});
+check('Check again keeps the focus', world(), async (page, w, app) => {
+  await app.done();
+  await page.getByRole('button', { name: 'Check again' }).press('Enter');
+  await app.done();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Check again');
+});
+check('a new upcoming album is not “nothing new”', world(), async (page, w, app) => {
+  await app.done();
+  w.artists[0].albums.push(album(13, 'Coming Album', '2027-01-15'));
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
+  await page.reload(); await app.done();
+  await page.getByText(/1 new upcoming release/).waitFor();
+  assert.equal(await page.getByText('Nothing new since your last visit').count(), 0);
+});
+check('says when nothing is new', world(), async (page, w, app) => {
+  await app.done();
+  await page.clock.setSystemTime(new Date(Date.parse('2026-12-26T20:00:00Z') + 7 * HOUR));
+  await page.reload(); await app.done();
+  await page.getByText('Nothing new since your last visit').waitFor();
+  await page.getByText('First Album').waitFor();
+});
+check('says when the browser will not save', world(), async (page, w, app) => {
+  await app.done();
+  await page.getByText(/can’t remember this visit/).waitFor();
+  await page.getByText('First Album').waitFor();
+}, { init: () => { Object.defineProperty(window, 'localStorage', { get() { throw new Error('blocked'); } }); } });
+check('changing the username keeps the two apart', world(), async (page, w, app) => {
+  await app.done();
+  await page.getByRole('button', { name: 'Change username' }).click();
+  w.artists = [{ id: 2, name: 'Eve’s', plays: 5, albums: [album(22, 'Eve Album')] }];
+  await page.getByLabel('stats.fm username').fill('eve');
+  await page.getByRole('button', { name: 'Find new releases' }).click();
+  await page.getByText('Eve Album').waitFor();
+  assert.equal(await page.getByText('First Album').count(), 0);
+});
+check('lists artists Apple does not have', world({ artists: [{ id: 1, name: 'Artist 1', plays: 5, albums: [album(1, 'X')] }, { id: 2, name: 'Miss Buttons', plays: 1, noApple: true }] }), async (page, w, app) => {
+  await app.done();
+  await page.getByText('Miss Buttons').waitFor();
+});

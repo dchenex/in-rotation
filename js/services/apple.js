@@ -1,0 +1,173 @@
+// Reads albums and songs from Apple's public catalog. No key or sign-in needed.
+// Every lookup goes through one queue, because Apple allows only about 20 a minute.
+import { cleanTitle, toRelease } from '../rules/releases.js';
+import { normalize } from '../rules/text.js';
+
+const BASE = 'https://itunes.apple.com/';
+const MINUTE = 60000;
+const PER_MINUTE = 18;
+const SPARE = 2; // kept free for albums you open during a check
+const AT_ONCE = 3;
+const RETRY_AFTER = [5000, 15000];
+const TIMEOUT_MS = 45000;
+
+export class AppleError extends Error {}
+
+export function createApple({
+  fetchFn = (...args) => fetch(...args),
+  sleep = ms => new Promise(done => setTimeout(done, ms)),
+  now = () => Date.now(),
+  recent = { get: () => null, set: () => {} }, // remembers request times, so a reload keeps to the limit too
+} = {}) {
+  // --- The queue ---
+  const urgent = []; // someone is waiting for this on screen
+  const usual = [];  // part of the release check
+  let running = 0;
+  let started = []; // when recent requests began
+  let waiting = false;
+
+  function pump() {
+    while (running < AT_ONCE && (urgent.length || usual.length)) {
+      const time = now();
+      const starts = (recent.get() ?? started).filter(start => start <= time && time - start < MINUTE);
+      const line = urgent.length && starts.length < PER_MINUTE ? urgent
+        : usual.length && starts.length < PER_MINUTE - SPARE ? usual : null;
+      if (!line) {
+        if (waiting) return;
+        waiting = true;
+        sleep(starts[0] + MINUTE - time).then(() => { waiting = false; pump(); });
+        return;
+      }
+      started = [...starts, time];
+      recent.set(started);
+      run(line.shift());
+    }
+  }
+
+  async function run(job) {
+    running += 1;
+    try {
+      job.done(await fetchJson(job.url));
+    } catch {
+      const delay = RETRY_AFTER[job.tries++];
+      if (delay === undefined) job.fail(new AppleError("Apple's catalog didn't answer"));
+      else sleep(delay).then(() => { job.line.unshift(job); pump(); });
+    }
+    running -= 1;
+    pump();
+  }
+
+  async function fetchJson(url) {
+    const response = await fetchFn(url, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+    if (!response.ok) throw new Error(`status ${response.status}`);
+    return response.json(); // when Apple is overloaded it answers with something that isn't JSON
+  }
+
+  function ask(path, params, line = usual) {
+    return new Promise((done, fail) => {
+      line.push({ url: `${BASE}${path}?${new URLSearchParams(params)}`, done, fail, tries: 0, line });
+      pump();
+    }).then(answer => answer?.results ?? []);
+  }
+
+  // --- Reading the answers ---
+  const isAlbum = row => row.wrapperType === 'collection';
+
+  /** Albums come after the artist they belong to. The album's own artist can be a joint one. */
+  function byAppleArtist(rows) {
+    const lists = new Map();
+    let current = null;
+    for (const row of rows) {
+      if (row.wrapperType === 'artist') {
+        current = String(row.artistId);
+        if (!lists.has(current)) lists.set(current, []);
+      } else if (isAlbum(row) && current) lists.get(current).push(row);
+    }
+    return lists;
+  }
+
+  /** Rewrites a chart entry with the names Apple's catalog uses. */
+  const chartRow = entry => ({
+    collectionId: entry.id.attributes['im:id'], collectionName: entry['im:name'].label, artistName: entry['im:artist'].label,
+    releaseDate: entry['im:releaseDate']?.label, trackCount: Number(entry['im:itemCount']?.label ?? 0),
+    primaryGenreName: entry.category?.attributes.label, copyright: entry.rights?.label, collectionViewUrl: entry.id.label,
+    artworkUrl100: [entry['im:image'] ?? []].flat().at(-1)?.label.replace(/\/\d+x\d+bb/, '/100x100bb'),
+  });
+
+  const recentAlbums = (ids, limit) => ask('lookup', { id: ids.join(','), entity: 'album', limit, sort: 'recent' });
+
+  return {
+    /**
+     * Everything these artists released on or after `since`, upcoming releases included.
+     * `incomplete` lists the keys of artists who may have more that Apple didn't give us.
+     */
+    async releasesFor(artists, since) {
+      const owners = new Map(); // Apple id -> artists. stats.fm can give two artists one id.
+      for (const artist of artists) for (const id of artist.appleIds) owners.set(id, [...(owners.get(id) ?? []), artist]);
+      const lists = byAppleArtist(await recentAlbums([...owners.keys()], 10));
+      const isRecent = row => (row.releaseDate ?? '').slice(0, 10) >= since;
+
+      // Ten recent albums may mean there are more. Apple's order isn't strict, so allow two strays.
+      const maybeMore = [...lists].filter(([id, rows]) => owners.has(id) && rows.length >= 10 && rows.filter(isRecent).length >= 8);
+      const incomplete = [];
+      await Promise.all(maybeMore.map(async ([id]) => {
+        try {
+          lists.set(id, byAppleArtist(await recentAlbums([id], 200)).get(id) ?? lists.get(id));
+        } catch { incomplete.push(...owners.get(id).map(artist => artist.key)); }
+      }));
+
+      const releases = [...lists].flatMap(([id, rows]) =>
+        (owners.get(id) ?? []).flatMap(artist => rows.filter(isRecent).map(row => toRelease(row, artist))));
+      return { releases, incomplete };
+    },
+
+    /** Apple's id for an artist, by exact name, or null. */
+    async findArtist(name) {
+      const rows = await ask('search', { term: name, entity: 'musicArtist', limit: 10 });
+      const match = rows.find(row => normalize(row.artistName ?? '') === normalize(name));
+      return match ? String(match.artistId) : null;
+    },
+
+    /** One album with its songs, or null if Apple doesn't have it. */
+    async album(id) {
+      const rows = await ask('lookup', { id, entity: 'song', limit: 200 }, urgent);
+      const album = rows.find(isAlbum);
+      if (!album) return null;
+      const songs = rows.filter(row => row.kind === 'song').map(row => ({
+        id: String(row.trackId), name: row.trackName ?? '', artistName: row.artistName ?? '',
+        number: row.trackNumber ?? 0, disc: row.discNumber ?? 1,
+        seconds: Math.round((row.trackTimeMillis ?? 0) / 1000), previewUrl: row.previewUrl ?? null,
+      }));
+      return { release: toRelease(album, null), songs: songs.sort((a, b) => a.disc - b.disc || a.number - b.number) };
+    },
+
+    async albumsById(ids) {
+      if (!ids.length) return [];
+      return (await ask('lookup', { id: ids.join(',') }, urgent)).filter(isAlbum).map(row => toRelease(row, null));
+    },
+
+    /** Apple's id for an album, when both the artist and the title match, or null. */
+    async findAlbum(artistName, title) {
+      const rows = await ask('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 }, urgent);
+      const same = (a, b) => normalize(cleanTitle(a)) === normalize(cleanTitle(b));
+      const match = rows.find(row => same(row.artistName ?? '', artistName) && same(row.collectionName ?? '', title));
+      return match ? String(match.collectionId) : null;
+    },
+
+    /** One of Apple's charts of popular albums. No genre means the overall chart. */
+    async chart(genreId) {
+      // Charts come from a different address without the 20-a-minute limit, so they skip the queue.
+      const url = `${BASE}us/rss/topalbums/limit=200/${genreId === null ? '' : `genre=${genreId}/`}explicit=true/json`;
+      for (let tries = 0; ; tries++) {
+        try {
+          const entry = (await fetchJson(url)).feed?.entry ?? [];
+          // With a single album Apple sends it bare, not in a list.
+          return [entry].flat().map(chartRow).map(row => toRelease(row, null));
+        } catch {
+          if (tries >= RETRY_AFTER.length) throw new AppleError("Apple's chart didn't answer");
+          await sleep(RETRY_AFTER[tries]);
+        }
+      }
+    },
+  };
+}

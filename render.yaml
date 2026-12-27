@@ -1,0 +1,15 @@
+# Tells Render (render.com) how to put In Rotation online: copy the page's files into dist/, and
+# hand those out as a static site. No server runs there, so server.js is only for your own computer.
+services:
+  - type: web
+    name: in-rotation
+    runtime: static
+    branch: main
+    buildCommand: npm run build
+    staticPublishPath: ./dist
+    autoDeployTrigger: commit
+    headers:
+      # Asks search engines not to list the site. Anyone with the address can still open it.
+      - path: /*
+        name: X-Robots-Tag
+        value: noindex

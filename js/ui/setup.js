@@ -19,5 +19,5 @@ export function renderSetup({ name, looking, reason, canCancel }, { submit, canc
       h('div', { class: 'row' },
         h('button', { class: 'button yellow', 'data-key': 'find', disabled: looking }, 'Find new releases'),
         canCancel && h('button', { class: 'button white', type: 'button', 'data-key': 'cancel', onClick: cancel }, 'Cancel'))),
-    h('p', { role: 'status' }, looking ? `Looking up ${name}…` : reason ? problem(reason, name) : 'Your profile needs to be public. Nothing leaves this browser except the lookup.'));
+    h('p', { role: 'status' }, looking ? `Looking up ${name}…` : reason ? problem(reason, name) : 'Your profile needs to be public.'));
 }

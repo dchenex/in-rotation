@@ -22,7 +22,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 | `index.html`, `css/styles.css` | The empty page, and all styling |
 | `js/app.js` | Holds state, connects services to screens |
 | `js/check.js` | Runs one full release check |
-| `js/rules/` | Pure rules, with no network or page: names and dates, release types, visits, charts, past years, song popularity |
+| `js/rules/` | Pure rules, with no network or page: names and dates, release types, visits, charts, past years, song popularity, where songs sit on a record |
 | `js/services/` | One outside source each: stats.fm, Apple, Deezer, browser storage, the clip player |
 | `js/links.js` | AOTY and Spotify links, and the AOTY window |
 | `js/ui/` | One screen each, plus `dom.js`, which builds elements safely, and `parts.js` and `months.js`, which the screens share |
@@ -45,6 +45,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - My artists, Coming up and All new releases put releases under a hanging sign for each month (`js/ui/months.js`). My artists and All new releases hold three months: this one and the two before. What's new since the last visit stays on top, under New arrivals.
 - Albums stand on the walnut shelves. Singles and EPs are small 45s with title cards.
 - My artists and All new releases open most popular first, with a Newest choice that the page remembers. On both, albums go by Apple's chart order. Releases that aren't on a chart follow, by the artist's Spotify popularity, from stats.fm. Releases that aren't out yet have their own tab, Coming up, which goes soonest first.
+- The turntable (`js/ui/deck.js`) is modeled on a real player, a yellow Pro-Ject Debut EVO 2, at its real proportions. Lengths are millimeters on the real one. The needle lands where the playing song sits on the record.
 - Clips are streamed from Apple. Never download, save or cache audio.
 - Show an iTunes badge linking to the album, and "provided courtesy of iTunes", beside clips.
 - Text from outside goes on the page with `textContent`, never `innerHTML`.

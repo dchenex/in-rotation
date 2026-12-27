@@ -127,13 +127,13 @@ a:hover { color: var(--red); }
 .pill:disabled { opacity: .5; cursor: default; }
 
 /* A sign hanging from a peg by two cords, over each month. */
-.hanging { display: flex; align-items: center; gap: 18px; margin-top: 40px; font-weight: 600; }
-.hanging .sign { position: relative; padding: 11px 24px 13px; background: linear-gradient(#ffdd6b, var(--yellow) 30%, #f5c52c); border-radius: 3px; font-size: 30px;
-  box-shadow: inset 0 0 0 2px #fff6, inset 0 -2px 0 2px #b8860b55, 2px 5px 7px #0005, 5px 13px 20px #0003; }
-.hanging .sign::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 100%; height: 28px;
+.hanging { display: flex; align-items: center; gap: 12px; margin-top: 24px; font-size: 14px; font-weight: 600; }
+.hanging .sign { position: relative; padding: 5px 13px 6px; background: linear-gradient(#ffdd6b, var(--yellow) 30%, #f5c52c); border-radius: 2px; font-size: 18px;
+  box-shadow: inset 0 0 0 1px #fff6, inset 0 -1px 0 1px #b8860b55, 1px 3px 4px #0005, 3px 7px 11px #0003; }
+.hanging .sign::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 100%; height: 15px;
   background: linear-gradient(to top left, #0000 calc(50% - 1px), #6b5a3c calc(50% - .5px) calc(50% + .5px), #0000 calc(50% + 1px)) 0 0 / 50% 100% no-repeat,
     linear-gradient(to top right, #0000 calc(50% - 1px), #6b5a3c calc(50% - .5px) calc(50% + .5px), #0000 calc(50% + 1px)) 100% 0 / 50% 100% no-repeat; }
-.hanging .sign::after { content: ''; position: absolute; left: calc(50% - 6px); bottom: calc(100% + 21px); width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9bcc4 45%, #6d717c); box-shadow: 1px 3px 4px #0006; }
+.hanging .sign::after { content: ''; position: absolute; left: calc(50% - 4px); bottom: calc(100% + 11px); width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff, #b9bcc4 45%, #6d717c); box-shadow: 1px 3px 4px #0006; }
 
 /* Singles and EPs: a little sleeve with the 45 half out, and a jukebox title card. */
 .forty-fives { margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 14px 22px; }

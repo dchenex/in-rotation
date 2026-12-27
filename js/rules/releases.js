@@ -88,6 +88,14 @@ export function withoutHidden(releases, hiddenKeys) {
   });
 }
 
+/** Search results with the ones that hold every word you typed first, and how many those are. */
+export function bestMatches(text, releases) {
+  const words = normalize(text).split(' ');
+  const holds = ({ artistName, title }) => { const name = normalize(`${artistName} ${title}`); return words.every(word => name.includes(word)); };
+  const exact = releases.filter(holds);
+  return { releases: [...exact, ...releases.filter(release => !holds(release))], exact: exact.length };
+}
+
 /** How far back to look: this month and the two before, or to your last visit if that was longer ago, up to a year. */
 export function windowStart(today, previousVisitEnd) {
   const usual = threeMonths(today);

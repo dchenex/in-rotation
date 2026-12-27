@@ -6,11 +6,15 @@ const ENOUGH = 3; // with fewer songs known than this, the order means little
 /** "Tyrants (feat. Omar Apollo)" and "TYRANTS" are the same song. */
 const plain = name => normalize(name.replace(/\s*[([](feat\.|ft\.|featuring|with)\s[^)\]]*[)\]]/gi, ''));
 
-/** Matches `counted`, a list of { name, score }, to the album's songs. Gives a Map of song id to score. A score of 0 means unknown. */
+/**
+ * Matches `counted`, a list of { name, score }, to the album's songs. Gives a Map of song id to score. A score of 0 means unknown.
+ * With `seconds` too, a song spelled differently still matches by its place on the album, if it's as long.
+ */
 export function scoreByName(songs, counted) {
   const best = new Map();
   for (const { name, score } of counted) best.set(plain(name), Math.max(best.get(plain(name)) ?? 0, score));
-  return new Map(songs.map(song => [song.id, best.get(plain(song.name)) ?? 0]).filter(([, score]) => score > 0));
+  const inPlace = (song, i) => counted.length === songs.length && Math.abs(counted[i].seconds - song.seconds) <= 3 ? counted[i].score : 0;
+  return new Map(songs.map((song, i) => [song.id, best.get(plain(song.name)) ?? inPlace(song, i)]).filter(([, score]) => score > 0));
 }
 
 /** The same, from a plain list of names with the most popular first. */

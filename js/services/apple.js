@@ -1,6 +1,6 @@
 // Reads albums and songs from Apple's public catalog. No key or sign-in needed.
 // Every lookup goes through one queue, because Apple allows only about 20 a minute.
-import { cleanTitle, toRelease } from '../rules/releases.js';
+import { cleanTitle, mergeDuplicates, toRelease } from '../rules/releases.js';
 import { normalize } from '../rules/text.js';
 
 const BASE = 'https://itunes.apple.com/';
@@ -63,9 +63,9 @@ export function createApple({
     return response.json(); // when Apple is overloaded it answers with something that isn't JSON
   }
 
-  function ask(path, params, line = usual) {
+  function ask(path, params, line = usual, extra = {}) {
     return new Promise((done, fail) => {
-      line.push({ url: `${BASE}${path}?${new URLSearchParams(params)}`, done, fail, tries: 0, line });
+      line.push({ url: `${BASE}${path}?${new URLSearchParams(params)}`, done, fail, tries: 0, line, ...extra });
       pump();
     }).then(answer => answer?.results ?? []);
   }
@@ -160,15 +160,39 @@ export function createApple({
      */
     async findAlbum(artistName, title, artistIds = [], except = null) {
       const same = (a, b) => normalize(cleanTitle(a)) === normalize(cleanTitle(b));
-      if (artistIds.length) {
-        const own = (await ask('lookup', { id: artistIds.join(','), entity: 'album', limit: 200 }, urgent))
+      const fromArtists = async ids => {
+        const own = (await ask('lookup', { id: ids.join(','), entity: 'album', limit: 200 }, urgent))
           .filter(row => isAlbum(row) && String(row.collectionId) !== except && same(row.collectionName ?? '', title));
         const best = own.find(row => row.collectionExplicitness === 'explicit') ?? own[0];
-        if (best) return String(best.collectionId);
-      }
+        return best ? String(best.collectionId) : null;
+      };
+      const known = artistIds.length ? await fromArtists(artistIds) : null;
+      if (known) return known;
       const rows = await ask('search', { term: `${artistName} ${title}`, entity: 'album', limit: 25 }, urgent);
       const match = rows.find(row => same(row.artistName ?? '', artistName) && same(row.collectionName ?? '', title));
+      if (match) return String(match.collectionId);
+      if (artistIds.length) return null;
+      // The search misses many new albums, but the artist's own list has them. Several artists can share a name.
+      const people = (await ask('search', { term: artistName, entity: 'musicArtist', limit: 10 }, urgent)).filter(row => normalize(row.artistName ?? '') === normalize(artistName));
+      return people.length ? fromArtists(people.map(row => row.artistId)) : null;
+    },
+
+    /** Apple's id for the album with this barcode number, or null. Several copies can share one, so the same title wins. */
+    async findBarcode(barcode, title) {
+      const rows = (await ask('lookup', { upc: barcode }, urgent)).filter(isAlbum);
+      const match = rows.find(row => normalize(cleanTitle(row.collectionName ?? '')) === normalize(title)) ?? rows[0];
       return match ? String(match.collectionId) : null;
+    },
+
+    /**
+     * Albums from all of Apple's catalog that match some words, best match first.
+     * Apple refuses searches easily, so this tries once. A newer search replaces one still waiting its turn.
+     */
+    async searchAlbums(text) {
+      const waitingAt = urgent.findIndex(job => job.search);
+      if (waitingAt >= 0) urgent.splice(waitingAt, 1)[0].fail(new AppleError('A newer search took its place'));
+      const rows = await ask('search', { term: text, media: 'music', entity: 'album', limit: 50 }, urgent, { search: true, tries: RETRY_AFTER.length });
+      return mergeDuplicates(rows.filter(isAlbum).map(row => toRelease(row, null)));
     },
 
     /** One of Apple's charts of popular albums. No genre means the overall chart. */

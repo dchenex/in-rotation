@@ -160,3 +160,27 @@ for (const [name, fail] of Object.entries(failures)) {
     assert.equal((await api.album('1')).release.id, '1');
   });
 }
+test('an album search asks once, and gives the shelves what they need', async () => {
+  const { api, asked } = setup(() => json({ results: [album(3, '2000-10-02', { collectionName: 'Kid A', artistName: 'Radiohead' }), album(4, '2000-10-02', { collectionName: 'Kid A', artistName: 'Radiohead' })] }));
+  assert.deepEqual((await api.searchAlbums('kid a')).map(r => [r.title, r.artistName, r.date, r.artistKey]), [['Kid A', 'Radiohead', '2000-10-02', null]]);
+  const q = new URL(asked[0]).searchParams;
+  assert.deepEqual([q.get('term'), q.get('entity')], ['kid a', 'album']);
+});
+test('a refused album search fails at once, so another source can answer', async () => {
+  const { api, asked } = setup(() => json({}, 403));
+  await assert.rejects(api.searchAlbums('kid a'), AppleError);
+  assert.equal(asked.length, 1);
+});
+test('findAlbum reads the lists of everyone with that name when the search misses an album', async () => {
+  const { api, asked } = setup(url => json({ results: url.pathname === '/lookup' ? [row(5), album(1, '2020-01-01'), row(6), album(2, '2026-12-01', { collectionName: 'New One' })]
+    : url.searchParams.get('entity') === 'musicArtist' ? [{ artistId: 5, artistName: 'Lloyd Banks' }, { artistId: 6, artistName: 'LLOYD BANKS' }, { artistId: 7, artistName: 'Other' }] : [] }));
+  assert.equal(await api.findAlbum('Lloyd Banks', 'New One'), '2');
+  assert.equal(new URL(asked[2]).searchParams.get('id'), '5,6');
+});
+test('findBarcode prefers the copy with the same title', async () => {
+  const { api, asked } = setup(() => json({ results: [album(1, '1977-02-04', { collectionName: 'Rumours (Super Deluxe)' }), album(2, '1977-02-04', { collectionName: 'Rumours' })] }));
+  assert.equal(await api.findBarcode('6034', 'Rumours'), '2');
+  assert.equal(await api.findBarcode('6034', 'Other'), '1');
+  assert.equal(new URL(asked[0]).searchParams.get('upc'), '6034');
+  assert.equal(await setup(() => json({ results: [] })).api.findBarcode('1', 'X'), null);
+});

@@ -51,6 +51,9 @@ a:hover { color: var(--red); }
 .shop { min-height: 100vh; background: var(--board) radial-gradient(circle, var(--dots) 0 2.5px, transparent 3px); background-size: 28px 28px; }
 .top { padding: 20px 40px 0; background: var(--cobalt); color: #fff; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; }
 .shop .logo { margin-bottom: 18px; }
+.search { flex: 0 1 300px; align-self: center; margin-bottom: 14px; }
+.search input { width: 100%; min-height: 44px; padding: 0 16px; border: 2px solid var(--ink); border-radius: 22px; background: #fff; color: var(--ink); font-weight: 500; }
+.search input::placeholder { color: #55586b; opacity: 1; }
 .top nav { display: flex; flex-wrap: wrap; gap: 6px; align-self: flex-end; }
 .tab { min-height: 48px; padding: 0 22px; border: 0; border-radius: 10px 10px 0 0; font-weight: 700; background: var(--cobalt-dark); color: #fff; }
 .tab[aria-current] { background: var(--board); color: var(--ink); }

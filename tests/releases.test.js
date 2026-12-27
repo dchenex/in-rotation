@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { localDate, addDays, normalize } from '../js/rules/text.js';
-import { releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byMonth, byPlays, byPopularity, withoutHidden } from '../js/rules/releases.js';
+import { bestMatches, releaseType, cleanTitle, isSpecial, toRelease, mergeDuplicates, windowStart, byMonth, byPlays, byPopularity, withoutHidden } from '../js/rules/releases.js';
 import { monthName } from '../js/rules/text.js';
 
 const make = (over = {}) => ({ id: '1', seenKey: 'x|y|album', artistKey: 'a', artistName: 'X', title: 'Y', date: '2026-12-01',
@@ -113,3 +113,10 @@ test('byMonth keeps the order inside each month, newest month first or soonest f
   assert.deepEqual(show(byMonth(list, true)), [['2026-12', 'ac'], ['2027-01', 'b']]);
 });
 test('monthName writes a month in full', () => assert.equal(monthName('2026-12'), 'December 2026'));
+test('search results holding every word come first', () => {
+  const list = [['Lloyd Banks', 'H.F.M. 2'], ['Beyoncé', 'Lemonade'], ['Lloyd Banks', 'Money In The Bank, Pt. 6']].map(([artistName, title]) => ({ artistName, title }));
+  const got = bestMatches('money bank  pt. 6', list);
+  assert.deepEqual([got.releases[0].title, got.releases.length, got.exact], ['Money In The Bank, Pt. 6', 3, 1]);
+  assert.equal(bestMatches('beyonce', list).releases[0].title, 'Lemonade');
+  assert.equal(bestMatches('radiohed', list).exact, 0);
+});

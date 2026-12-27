@@ -37,6 +37,14 @@ check('songs keep album order, with bars and stars for popularity', small(), asy
   assert.deepEqual(await page.locator('.bar i').evaluateAll(all => all.map(e => e.style.width)), ['40%', '80%', '60%']);
   assert.equal(await page.getByLabel(/key/i).count(), 0);
 });
+check('when Spotify misses a song, every bar comes from Deezer', small({ deezer: { search: [{ id: 5, title: 'First Album', artist: { name: 'Artist 1' } }],
+  tracks: { 5: ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo', 'Foxtrot'].map((title, i) => ({ title, rank: 200000 + i * 100000, duration: 185 })) } } }), async page => {
+  await pick(page, 'First Album');
+  await page.getByText(/popular each song is on Deezer/).waitFor();
+  assert.deepEqual(await page.locator('.bar i').evaluateAll(all => all.map(e => e.style.width)), ['20%', '30%', '40%', '50%', '60%', '70%']);
+  assert.deepEqual(await starred(page), ['Delta', 'Echo', 'Foxtrot (feat. B)']);
+  assert.equal(await page.locator('iframe').count(), 0, 'the frame that asked is gone');
+});
 check('a new album gets stars from Apple’s order, asked once a day', small({ popularity: { Alpha: 0 }, artistSongs: ['Old Hit', 'Echo', 'Alpha', 'Foxtrot', 'Delta'] }), async (page, w) => {
   await pick(page, 'First Album');
   await page.getByText(/the order Apple lists/).waitFor();
@@ -51,7 +59,7 @@ check('a new album gets stars from Apple’s order, asked once a day', small({ p
 });
 check('says when it is too early to tell', small({ popularity: {}, artistSongs: ['Old Hit', 'Bravo'] }), async page => {
   await pick(page, 'First Album');
-  await page.getByText(/too early to tell/).waitFor();
+  await page.getByText(/no popularity scores for these songs/).waitFor();
   assert.deepEqual(await starred(page), []);
 });
 check('a long album shows every song', small({ songs: { 11: Array.from({ length: 25 }, (_, i) => song(i + 1, `S${i + 1}`, i + 1)) } }), async page => {
@@ -59,7 +67,7 @@ check('a long album shows every song', small({ songs: { 11: Array.from({ length:
   await page.getByRole('button', { name: 'Play S25' }).waitFor();
   assert.equal((await names(page)).length, 25);
 });
-check('songs still play when popularity does not load', small({ popularity: 'down' }), async page => {
+check('songs still play when popularity does not load', small({ popularity: 'down', deezer: 'down' }), async page => {
   await pick(page, 'First Album');
   await page.getByText(/popularity didn’t load/).waitFor();
   await page.getByRole('button', { name: 'Play Alpha' }).click();

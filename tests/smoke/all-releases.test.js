@@ -22,6 +22,8 @@ check('loads only when opened, and once a day', world({ charts: charts() }), asy
   const week = page.locator('section', { has: page.getByRole('heading', { name: 'Out this week' }) });
   await week.getByText('Big One').waitFor();
   await page.getByText('Popular new albums from Apple’s charts, not every release.').waitFor();
+  // Albums show as soon as the first chart is in, so wait for all sixteen before counting.
+  await page.getByText(/^Loading Apple’s charts/).waitFor({ state: 'detached' });
   assert.equal(chartCalls(w), 16);
   await page.getByRole('button', { name: 'My artists' }).click();
   await page.getByText('First Album').waitFor();

@@ -50,7 +50,7 @@ const state = {
   open: null,         // the album on the turntable
   charts: { lists: new Map(), loading: false, missing: [] },
   genre: null,        // null means every genre
-  best: { year: null, by: 'critics', critics: null, covers: new Map(), played: null, problem: null },
+  best: { year: null, by: 'critics', critics: null, covers: null, played: null, problem: null },
   place: null,        // where you were before the turntable: { top, key }
 };
 
@@ -135,7 +135,7 @@ const shopActions = {
   },
   pickGenre(id) { state.genre = id; draw(); },
   loadCharts,
-  pickYear(year) { state.best.year = year; draw(); loadCovers(); },
+  pickYear(year) { state.best.year = year; draw(); },
   pickRanking(by) { state.best.by = by; draw(); },
   loadBest,
   open: openFromShop,
@@ -240,21 +240,21 @@ async function loadBest() {
   if (state.tab === 'best') draw();
 }
 
-/** The critics' file holds only names and ids, so the covers and dates come from Apple. */
+/** The critics' file holds only names and ids, so the covers and dates come from Apple, in one request for every year. */
 async function loadCovers() {
-  const { year, critics, covers } = state.best;
-  const albums = critics?.years[year]?.albums;
-  if (!albums || covers.has(year)) return;
-  covers.set(year, new Map());
+  const { best } = state;
+  if (best.covers || !best.critics) return;
+  best.covers = new Map();
+  const ids = Object.values(best.critics.years).flatMap(({ albums }) => albums.map(album => album.appleId)).filter(Boolean);
+  const key = ids.join(); // a year added to the file makes this a new list
   try {
-    let found = criticCache.get(year);
-    if (!found) {
-      const releases = await apple.albumsById(albums.map(album => album.appleId).filter(Boolean));
-      found = albums.map(album => [album.rank, releases.find(release => release.id === album.appleId)]).filter(([, release]) => release);
-      criticCache.set(year, found);
+    let releases = criticCache.get('albums');
+    if (releases?.key !== key) {
+      releases = { key, list: await apple.albumsById(ids) };
+      criticCache.set('albums', releases);
     }
-    covers.set(year, new Map(found));
-  } catch { covers.delete(year); } // the list still shows, with plain covers
+    best.covers = new Map(releases.list.map(release => [release.id, release]));
+  } catch { best.covers = null; } // the lists still show, with plain covers
   if (state.tab === 'best') draw();
 }
 
@@ -269,7 +269,7 @@ function bestView() {
       const plays = played ? playsFor(played, artist, title) : 0;
       const blank = playedToRelease({ id: `critics-${year}-${rank}`, appleIds: appleId ? [appleId] : [], artistName: artist, title, plays, date: '', cover: '', trackCount: 0 });
       return {
-        release: { ...blank, ...covers.get(year)?.get(rank), artistName: artist, title }, rank, plays,
+        release: { ...blank, ...covers?.get(appleId), artistName: artist, title }, rank, plays,
         note: plays ? playedText(plays) : played ? 'It’s not among your 2,000 most played albums.' : '',
       };
     });

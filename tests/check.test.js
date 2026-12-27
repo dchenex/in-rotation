@@ -183,6 +183,12 @@ test('saved releases show before stats.fm answers, and stay if it refuses', asyn
   assert.equal(t.updates[0].releases.length, 2);
   assert.deepEqual([t.last().status, t.last().releases.length], ['failed', 2]);
 });
+test('when Apple refuses a name search, the rest wait for next time', async () => {
+  const t = setup({ artists: [artist(1), ...Array.from({ length: 20 }, (_, i) => artist(i + 2, []))], findArtist: async () => { throw new Error('refused'); } });
+  await t.checker.start({ username: 'dan' });
+  assert.ok(t.searches.length <= 3, `${t.searches.length} searches`);
+  assert.deepEqual([t.last().status, t.last().unchecked.length], ['done', 20]);
+});
 test('a second start for the same name joins the first', async () => {
   const t = setup();
   await Promise.all([t.checker.start({ username: 'dan' }), t.checker.start({ username: 'DAN', force: true })]);

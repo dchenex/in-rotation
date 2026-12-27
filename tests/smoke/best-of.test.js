@@ -37,6 +37,9 @@ check('2024 has both rankings, with credit and an AOTY link', listening(), async
   await page.getByText('You’ve played it 123 times.').waitFor();
   assert.equal(await page.getByRole('link', { name: /Uproxx Music Critics Poll/ }).getAttribute('href'), critics.years['2024'].source);
   assert.match(await page.getByRole('link', { name: 'AOTY’s 2024 list' }).getAttribute('href'), /2024/);
+  await page.getByRole('button', { name: '2023', exact: true }).click();
+  assert.equal(w.asked.filter(u => u.includes('/lookup?id=') && !u.includes('entity=')).length, 1, 'one request covers every year');
+  await page.getByRole('button', { name: '2024', exact: true }).click();
   await page.getByRole('button', { name: 'My ranking' }).click();
   await page.getByRole('heading', { name: 'Your most played albums from 2024' }).waitFor();
   await page.getByRole('button', { name: 'Charli xcx, BRAT' }).waitFor();

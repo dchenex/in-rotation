@@ -108,8 +108,9 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
     await checkBatches(withIds);
 
     const matched = [];
+    let refused = false; // Apple limits searches harder than lookups, so don't push after a refusal
     await each(toSearch, AT_ONCE, async artist => {
-      if (mine.stopped) return;
+      if (mine.stopped || refused) return;
       try {
         const id = await apple.findArtist(artist.name);
         if (mine.stopped) return;
@@ -117,7 +118,7 @@ export function createChecker({ statsfm, apple, store, now = () => Date.now(), o
         mine.person.set('artistIds', ids);
         if (id) matched.push({ ...artist, appleIds: [id] });
         else { mine.unmatched.add(artist.name); mine.waiting.delete(artist.key); progress(mine); }
-      } catch { /* stays in `waiting` */ }
+      } catch { refused = true; /* they stay in `waiting`, and the page offers to try again */ }
     });
     await checkBatches(matched.sort((a, b) => a.rank - b.rank));
 

@@ -1,12 +1,12 @@
-// Checks the rules behind Best of past years.
+// Checks the rules behind Best by year.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { myRanking, playedToRelease, playsFor, yearsOffered } from '../js/rules/past-years.js';
 
 const played = (title, plays, over = {}) => ({ id: title, title, artistName: 'A', plays, date: '2024-05-01', cover: 'c', appleIds: ['7'], trackCount: 9, ...over });
-test('years run from last year back to 2015', () => {
+test('years run from this year back to 2015', () => {
   const years = yearsOffered('2026-12-26');
-  assert.deepEqual([years[0], years.at(-1), years.length], [2025, 2015, 11]);
+  assert.deepEqual([years[0], years.at(-1), years.length], [2026, 2015, 12]);
 });
 test('only that year, copies added up, most played first, ten at most', () => {
   const list = myRanking([played('Blonde', 5), played('BLONDE', 6, { id: 'copy' }), played('Other', 10), played('Old', 99, { date: '2023-12-31' }), ...Array.from({ length: 12 }, (_, i) => played(`t${i}`, 1))], 2024);

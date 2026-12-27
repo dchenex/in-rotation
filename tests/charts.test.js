@@ -53,3 +53,9 @@ test('no album is on two shelves', () => {
   const { week, popular, more } = chartShelves(list, TODAY);
   assert.deepEqual([ids(week), popular.length, popular[0].id, ids(more)], [['w'], 10, 'old', ['p9', 'p10', 'p11']]);
 });
+test('every shelf is newest first, and the ten most popular are still the ones on their shelf', () => {
+  const list = [rel('w1', { date: '2026-12-21' }), rel('w2', { date: '2026-12-25' }),
+    ...Array.from({ length: 12 }, (_, i) => rel(`p${i}`, { date: `2026-11-${10 + i}` }))];
+  const { week, popular, more } = chartShelves(list, TODAY);
+  assert.deepEqual([ids(week), ids(popular), ids(more)], [['w2', 'w1'], ['p9', 'p8', 'p7', 'p6', 'p5', 'p4', 'p3', 'p2', 'p1', 'p0'], ['p11', 'p10']]);
+});

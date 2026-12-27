@@ -61,7 +61,7 @@ export function renderWall(state, actions) {
       return pill(n && !(first && show[type]) ? `${name} (${n} new)` : name, show[type], () => actions.toggleType(type), `type-${type}`);
     })),
     nothingNew ? h('p', { class: 'lead' }, 'Nothing new since your last visit')
-      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}, most played artists first.`),
+      : freshCounts.length > 0 && h('p', {}, `${new Intl.ListFormat('en').format(freshCounts)} since ${since}, newest first.`),
     shelfOf('fresh', groups.fresh, { title: first ? 'The last 90 days' : 'New arrivals' }),
     (groups.coming.length > 0 || groups.earlier.length > 0) && h('section', {},
       h('h2', { class: 'sign' }, groups.earlier.length ? 'Earlier and coming up' : 'Coming up'),

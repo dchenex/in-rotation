@@ -1,7 +1,59 @@
 {
-  "poll": "Uproxx Music Critics Poll",
   "years": {
+    "2015": {
+      "name": "the Village Voice’s Pazz & Jop poll",
+      "kind": "vote",
+      "source": "https://www.yearendlists.com/2015/pazz-jop-top-100-albums-of-2015",
+      "albums": [
+        {"rank": 1, "artist": "Kendrick Lamar", "title": "To Pimp a Butterfly", "appleId": "1440828886"},
+        {"rank": 2, "artist": "Courtney Barnett", "title": "Sometimes I Sit and Think, and Sometimes I Just Sit", "appleId": "1657717655"},
+        {"rank": 3, "artist": "Carly Rae Jepsen", "title": "Emotion", "appleId": "1442810070"},
+        {"rank": 4, "artist": "Grimes", "title": "Art Angels", "appleId": "1051022913"},
+        {"rank": 5, "artist": "Sleater-Kinney", "title": "No Cities to Love", "appleId": "927171224"},
+        {"rank": 6, "artist": "Sufjan Stevens", "title": "Carrie & Lowell", "appleId": "955572616"},
+        {"rank": 7, "artist": "Vince Staples", "title": "Summertime '06", "appleId": "1444178693"},
+        {"rank": 8, "artist": "Kamasi Washington", "title": "The Epic", "appleId": "975610456"},
+        {"rank": 9, "artist": "Jamie xx", "title": "In Colour", "appleId": "1525506447"},
+        {"rank": 10, "artist": "Father John Misty", "title": "I Love You, Honeybear", "appleId": "931563362"}
+      ]
+    },
+    "2016": {
+      "name": "the Village Voice’s Pazz & Jop poll",
+      "kind": "vote",
+      "source": "https://www.yearendlists.com/2016/pazz-jop-top-100-albums-of-2016",
+      "albums": [
+        {"rank": 1, "artist": "David Bowie", "title": "Blackstar", "appleId": "1676286487"},
+        {"rank": 2, "artist": "Beyoncé", "title": "Lemonade", "appleId": "1460430561"},
+        {"rank": 3, "artist": "A Tribe Called Quest", "title": "We Got It from Here... Thank You 4 Your Service", "appleId": "1173106678"},
+        {"rank": 4, "artist": "Chance the Rapper", "title": "Coloring Book", "appleId": "1113239004"},
+        {"rank": 5, "artist": "Solange", "title": "A Seat at the Table", "appleId": "1159507212"},
+        {"rank": 6, "artist": "Frank Ocean", "title": "Blonde", "appleId": "1146195596"},
+        {"rank": 7, "artist": "Radiohead", "title": "A Moon Shaped Pool", "appleId": "1111577743"},
+        {"rank": 8, "artist": "Leonard Cohen", "title": "You Want It Darker", "appleId": "1154297137"},
+        {"rank": 9, "artist": "Car Seat Headrest", "title": "Teens of Denial", "appleId": "1589252471"},
+        {"rank": 10, "artist": "Kanye West", "title": "The Life of Pablo", "appleId": "1443063578"}
+      ]
+    },
+    "2017": {
+      "name": "the Village Voice’s Pazz & Jop poll",
+      "kind": "vote",
+      "source": "https://www.yearendlists.com/2017/pazz-jop-top-100-albums-of-2017",
+      "albums": [
+        {"rank": 1, "artist": "Kendrick Lamar", "title": "DAMN.", "appleId": "1440881047"},
+        {"rank": 2, "artist": "SZA", "title": "Ctrl", "appleId": "1239976329"},
+        {"rank": 3, "artist": "St. Vincent", "title": "MASSEDUCTION", "appleId": "1440947061"},
+        {"rank": 4, "artist": "Lorde", "title": "Melodrama", "appleId": "1429662346"},
+        {"rank": 5, "artist": "Jason Isbell and the 400 Unit", "title": "The Nashville Sound", "appleId": "1216344634"},
+        {"rank": 6, "artist": "The War on Drugs", "title": "A Deeper Understanding", "appleId": "1242366660"},
+        {"rank": 7, "artist": "Slowdive", "title": "Slowdive", "appleId": "1210172617"},
+        {"rank": 8, "artist": "JAY-Z", "title": "4:44", "appleId": "1440935425"},
+        {"rank": 9, "artist": "LCD Soundsystem", "title": "american dream", "appleId": "1258822744"},
+        {"rank": 10, "artist": "Waxahatchee", "title": "Out in the Storm", "appleId": "1839117203"}
+      ]
+    },
     "2018": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2018-albums/",
       "albums": [
         {"rank": 1, "artist": "Kacey Musgraves", "title": "Golden Hour", "appleId": "1440918116"},
@@ -17,6 +69,8 @@
       ]
     },
     "2019": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/best-albums-of-the-year-2019-music-critics-poll/",
       "albums": [
         {"rank": 1, "artist": "Lana Del Rey", "title": "Norman Fucking Rockwell!", "appleId": "1474669063"},
@@ -32,6 +86,8 @@
       ]
     },
     "2020": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/the-2020-uproxx-music-critics-poll/",
       "albums": [
         {"rank": 1, "artist": "Fiona Apple", "title": "Fetch the Bolt Cutters", "appleId": "1507811635"},
@@ -47,6 +103,8 @@
       ]
     },
     "2021": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2021-albums/",
       "albums": [
         {"rank": 1, "artist": "Japanese Breakfast", "title": "Jubilee", "appleId": "1553364590"},
@@ -62,6 +120,8 @@
       ]
     },
     "2022": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2022-albums/",
       "albums": [
         {"rank": 1, "artist": "Beyoncé", "title": "RENAISSANCE", "appleId": "1630005298"},
@@ -77,6 +137,8 @@
       ]
     },
     "2023": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2023-albums/",
       "albums": [
         {"rank": 1, "artist": "boygenius", "title": "the record", "appleId": "1666138312"},
@@ -92,6 +154,8 @@
       ]
     },
     "2024": {
+      "name": "the Uproxx Music Critics Poll",
+      "kind": "vote",
       "source": "https://uproxx.com/critic-polls/uproxx-music-critics-poll-2024-albums/",
       "albums": [
         {"rank": 1, "artist": "Charli xcx", "title": "BRAT", "appleId": "1739079974"},
@@ -104,6 +168,42 @@
         {"rank": 8, "artist": "Cindy Lee", "title": "Diamond Jubilee", "appleId": null},
         {"rank": 9, "artist": "The Cure", "title": "Songs Of A Lost World", "appleId": "1768728131"},
         {"rank": 10, "artist": "Sabrina Carpenter", "title": "Short n' Sweet", "appleId": "1750307020"}
+      ]
+    },
+    "2025": {
+      "name": "Metacritic",
+      "kind": "scores",
+      "asOf": "2025-12-17",
+      "source": "https://www.metacritic.com/news/best-music-of-2025/",
+      "albums": [
+        {"rank": 1, "artist": "Bad Bunny", "title": "DeBÍ TiRAR MáS FOToS", "appleId": "1787022393"},
+        {"rank": 2, "artist": "ROSALÍA", "title": "LUX", "appleId": "1848167516"},
+        {"rank": 3, "artist": "Dove Ellis", "title": "Blizzard", "appleId": "1846713536"},
+        {"rank": 4, "artist": "Dijon", "title": "Baby", "appleId": "1832337743"},
+        {"rank": 5, "artist": "Hayley Williams", "title": "Ego Death at a Bachelorette Party", "appleId": "1850011909"},
+        {"rank": 6, "artist": "Heartworms", "title": "Glutton for Punishment", "appleId": "1767822146"},
+        {"rank": 7, "artist": "Deftones", "title": "private music", "appleId": "1825435148"},
+        {"rank": 8, "artist": "Mavis Staples", "title": "Sad and Beautiful World", "appleId": "1830973672"},
+        {"rank": 9, "artist": "Benefits", "title": "Constant Noise", "appleId": "1789802370"},
+        {"rank": 10, "artist": "Perfume Genius", "title": "Glory", "appleId": "1786362148"}
+      ]
+    },
+    "2026": {
+      "name": "Metacritic",
+      "kind": "scores",
+      "asOf": "2026-12-21",
+      "source": "https://www.metacritic.com/news/best-music-of-2026/",
+      "albums": [
+        {"rank": 1, "artist": "Richard Thompson", "title": "Hippies, Thugs and Heroes", "appleId": "6790938632"},
+        {"rank": 2, "artist": "Phoebe Bridgers", "title": "Lost Weekend", "appleId": "6781051268"},
+        {"rank": 3, "artist": "Tinashe", "title": "Popstar", "appleId": "6789739137"},
+        {"rank": 4, "artist": "underscores", "title": "U", "appleId": "1878382378"},
+        {"rank": 5, "artist": "Billy Strings", "title": "So Much for Goodbyes", "appleId": "6781907870"},
+        {"rank": 6, "artist": "The Olivia Tremor Control", "title": "The Same Place", "appleId": "6799141482"},
+        {"rank": 7, "artist": "Wendy Eisenberg", "title": "Wendy Eisenberg", "appleId": "1865963435"},
+        {"rank": 8, "artist": "Marisa Anderson", "title": "The Anthology of UnAmerican Folk Music", "appleId": "1874414797"},
+        {"rank": 9, "artist": "Genesis Owusu", "title": "REDSTAR WU & THE WORLDWIDE SCOURGE", "appleId": "1887196431"},
+        {"rank": 10, "artist": "Vince Staples", "title": "Cry Baby", "appleId": "1887627836"}
       ]
     }
   }

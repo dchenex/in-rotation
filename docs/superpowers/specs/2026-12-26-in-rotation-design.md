@@ -1,5 +1,13 @@
 # In Rotation design
 
+**Changed on 26 December 2026, after Daniel tried the beta.** These replace what the sections below say:
+
+- Every shelf is newest first. Coming up is soonest first.
+- An album shows all its songs, in album order. Popularity adds a bar (Spotify’s score, from stats.fm) and stars (the top songs). It no longer sorts them.
+- The third tab is now “Best by year” and includes this year. Critics’ lists cover 2015 on: Pazz & Jop to 2017, Uproxx to 2024, then Metacritic’s average scores.
+- One Apple link per album: the iTunes badge when there are clips, otherwise Apple Music.
+- Last.fm is gone, because its keys now need a paid plan. When stats.fm has no scores, which is usual for new albums, the stars go by the order Apple lists the artist’s songs.
+
 Approved by Daniel on 26 December 2026. Copy of the [design doc](https://claude.ai/artifact/HiGBLHhWs7y5YRazbnoqj5).
 
 In Rotation is a web page that shows Daniel the new albums, EPs and singles from the 1,000 artists they’ve played most, including ones they haven’t played in years. Two more tabs show popular new albums from any artist and the best albums of past years. Daniel can hear an album’s most popular songs on the page, open it in Spotify, and read its reviews and song ratings on Album of the Year (AOTY).

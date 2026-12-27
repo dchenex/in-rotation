@@ -16,7 +16,7 @@ const fake = (limit = Infinity) => {
 test('settings survive', () => {
   const s = fake();
   const one = createStore(s);
-  assert.deepEqual(one.settings, { username: '', lastfmKey: '', show: { album: true, ep: true, single: true } });
+  assert.deepEqual(one.settings, { username: '', show: { album: true, ep: true, single: true } });
   one.saveSettings({ username: 'dan', show: { ...one.settings.show, ep: false } });
   const two = createStore(s);
   assert.equal(two.settings.username, 'dan');

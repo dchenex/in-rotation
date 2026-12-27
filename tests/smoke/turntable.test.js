@@ -9,10 +9,9 @@ const check = (name, w, run, options) => test(name, async () => {
   await app.close();
 });
 const songs = [song(1, 'Alpha', 1), song(2, 'Bravo', 2), song(3, 'Charlie', 3, { previewUrl: undefined }), song(4, 'Delta', 4), song(5, 'Echo', 5), song(6, 'Foxtrot (feat. B)', 6)];
-const small = (over = {}) => world({ songs: { 11: songs }, listeners: { Alpha: 100, Bravo: 1000, Foxtrot: 500 }, ...over });
+const small = (over = {}) => world({ songs: { 11: songs }, popularity: { Alpha: 40, Bravo: 80, Foxtrot: 60 }, ...over });
 const pick = (page, title) => page.getByRole('button', { name: `Artist 1, ${title}`, exact: true }).click();
 const names = page => page.locator('.song .name').allTextContents();
-const addKey = async (page, key) => { await page.getByLabel('Last.fm key').fill(key); await page.getByRole('button', { name: 'Save key' }).click(); };
 
 check('shows the album, its details and its links', small(), async page => {
   await pick(page, 'First Album');
@@ -22,41 +21,49 @@ check('shows the album, its details and its links', small(), async page => {
   await page.getByText('℗ 2026 Some Label').waitFor();
   assert.match(await page.locator('.record img').getAttribute('src'), /mzstatic\.com\/11\//);
   assert.equal(await page.getByRole('link', { name: 'Spotify' }).getAttribute('href'), 'https://open.spotify.com/search/Artist%201%20First%20Album/albums');
-  assert.equal(await page.getByRole('link', { name: 'Apple Music' }).getAttribute('href'), 'https://music.apple.com/us/album/11');
   assert.match(await page.getByRole('link', { name: 'AOTY ratings' }).getAttribute('href'), /albumoftheyear\.org\/search/);
   await page.getByText('provided courtesy of iTunes').waitFor();
   assert.equal(await page.getByRole('link', { name: /iTunes/ }).getAttribute('href'), 'https://music.apple.com/us/album/11');
+  assert.equal(await page.getByRole('link', { name: 'Apple Music' }).count(), 0, 'one Apple link is enough');
 });
-check('songs start in album order, then go by popularity while a clip plays on', small(), async page => {
+const starred = page => page.locator('.song:has(.star) .name').evaluateAll(all => all.map(name => name.firstChild.data));
+const inOrder = songs.map(one => one.trackName);
+const shown = page => page.locator('.song .name').evaluateAll(all => all.map(name => name.firstChild.data));
+check('songs keep album order, with bars and stars for popularity', small(), async page => {
   await pick(page, 'First Album');
-  await page.getByRole('button', { name: 'Play Echo' }).click();
-  assert.deepEqual(await names(page), ['Alpha', 'Bravo', 'Charlie', 'Delta', 'Echo']);
-  assert.equal(await page.getByRole('link', { name: /free key/ }).getAttribute('href'), 'https://www.last.fm/api/account/create');
-  await addKey(page, 'good');
-  await page.getByText('Most popular first').waitFor();
-  assert.deepEqual((await names(page)).slice(0, 3), ['Bravo', 'Foxtrot (feat. B)', 'Alpha']);
-  await page.getByRole('button', { name: 'Stop Echo' }).waitFor();
-  assert.equal(await page.locator('.bar i').first().evaluate(e => e.style.width), '100%');
-  await page.getByRole('button', { name: 'Show all 6 songs' }).click();
-  assert.equal((await names(page)).length, 6);
+  await page.getByText(/Spotify popularity score, from stats\.fm/).waitFor();
+  assert.deepEqual(await shown(page), inOrder);
+  assert.deepEqual(await starred(page), ['Alpha', 'Bravo', 'Foxtrot (feat. B)']);
+  assert.deepEqual(await page.locator('.bar i').evaluateAll(all => all.map(e => e.style.width)), ['40%', '80%', '60%']);
+  assert.equal(await page.getByLabel(/key/i).count(), 0);
+});
+check('a new album gets stars from Apple’s order, asked once a day', small({ popularity: { Alpha: 0 }, artistSongs: ['Old Hit', 'Echo', 'Alpha', 'Foxtrot', 'Delta'] }), async (page, w) => {
+  await pick(page, 'First Album');
+  await page.getByText(/the order Apple lists/).waitFor();
+  assert.deepEqual(await shown(page), inOrder);
+  assert.deepEqual(await starred(page), ['Alpha', 'Echo', 'Foxtrot (feat. B)']);
+  assert.equal(await page.locator('.bar').count(), 0);
+  w.asked.length = 0;
   await page.reload();
   await pick(page, 'First Album');
-  await page.getByText('Most popular first').waitFor();
+  await page.getByText(/the order Apple lists/).waitFor();
+  assert.equal(w.asked.filter(url => url.includes('id=9000')).length, 0);
 });
-check('a wrong key says so and clips still work', small(), async page => {
+check('says when it is too early to tell', small({ popularity: {}, artistSongs: ['Old Hit', 'Bravo'] }), async page => {
   await pick(page, 'First Album');
-  await addKey(page, 'wrong');
-  await page.getByText(/Last\.fm didn’t accept that key/).waitFor();
+  await page.getByText(/too early to tell/).waitFor();
+  assert.deepEqual(await starred(page), []);
+});
+check('a long album shows every song', small({ songs: { 11: Array.from({ length: 25 }, (_, i) => song(i + 1, `S${i + 1}`, i + 1)) } }), async page => {
+  await pick(page, 'First Album');
+  await page.getByRole('button', { name: 'Play S25' }).waitFor();
+  assert.equal((await names(page)).length, 25);
+});
+check('songs still play when popularity does not load', small({ popularity: 'down' }), async page => {
+  await pick(page, 'First Album');
+  await page.getByText(/popularity didn’t load/).waitFor();
   await page.getByRole('button', { name: 'Play Alpha' }).click();
   await page.getByRole('button', { name: 'Stop Alpha' }).waitFor();
-  await addKey(page, 'good');
-  await page.getByText('Most popular first').waitFor();
-});
-check('says when an album is too new to rank', small({ listeners: { Bravo: 99 } }), async page => {
-  await pick(page, 'First Album');
-  await addKey(page, 'good');
-  await page.getByText(/too new to rank/i).waitFor();
-  assert.equal((await names(page))[0], 'Alpha');
 });
 const motion = page => page.evaluate(() => ({ spin: getComputedStyle(document.querySelector('.grooves')).animationPlayState, name: getComputedStyle(document.querySelector('.grooves')).animationName, arm: getComputedStyle(document.querySelector('.arm')).transform }));
 check('playing spins the record and moves the arm, one clip at a time', small(), async page => {
@@ -93,6 +100,7 @@ check('an album Apple does not have keeps its links', small({ songs: { 11: () =>
   await page.getByText(/no clips/).waitFor();
   await page.getByRole('link', { name: 'AOTY ratings' }).waitFor();
   await page.getByRole('link', { name: 'Spotify' }).waitFor();
+  await page.getByRole('link', { name: 'Apple Music' }).waitFor();
   assert.equal(await page.getByText('provided courtesy of iTunes').count(), 0);
 });
 check('an out-of-date Apple id falls back to a search', small({ songs: { 11: () => answer({ results: [] }), 77: [song(9, 'Found It', 1)] }, search: [album(77, 'First Album')] }), async page => {
@@ -144,7 +152,16 @@ check('“Not my artist” hides them until shown again', small(), async (page, 
   await app.done();
   await pick(page, 'First Album');
   await page.getByRole('button', { name: 'Not my artist' }).click();
+  await page.getByText('Artist 1 is hidden.').waitFor();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await page.getByText('First Album').waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0);
+  await pick(page, 'First Album');
+  await page.getByRole('button', { name: 'Not my artist' }).press('Enter');
   await page.getByText('Hidden artists').waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), 'Undo');
+  await page.clock.runFor(16000);
+  assert.equal(await page.getByRole('button', { name: 'Undo' }).count(), 0);
   assert.equal(await page.getByText('First Album').count(), 0);
   await page.reload(); await app.done();
   assert.equal(await page.getByText('First Album').count(), 0);
@@ -161,4 +178,25 @@ check('“Not my artist” hides them until shown again', small(), async (page, 
     await page.getByRole('button', { name: 'Try again' }).click();
     await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
   });
+}
+{
+  const w = small();
+  w.artists[0].albums = [album(11, 'First Album', '2026-12-20'), ...Array.from({ length: 30 }, (_, i) => album(100 + i, `Next ${i}`, '2026-12-01'))];
+  check('the mouse wheel rolls the bottom row, then the page', w, async (page, _, app) => {
+    await app.done();
+    await pick(page, 'First Album');
+    await page.getByRole('button', { name: 'Play Alpha' }).waitFor();
+    const strip = page.locator('.strip');
+    await strip.scrollIntoViewIfNeeded();
+    const at = () => page.evaluate(() => ({ left: document.querySelector('.strip').scrollLeft, top: scrollY }));
+    await strip.hover();
+    const start = await at();
+    await page.mouse.wheel(0, 300);
+    await page.waitForFunction(left => document.querySelector('.strip').scrollLeft > left, start.left);
+    assert.equal((await at()).top, start.top);
+    await page.evaluate(() => { document.querySelector('.strip').scrollLeft = 0; });
+    await page.mouse.wheel(0, -300);
+    await page.waitForFunction(top => scrollY < top, start.top);
+    assert.equal((await at()).left, 0);
+  }, { context: { viewport: { width: 1280, height: 600 } } });
 }

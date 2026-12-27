@@ -3,11 +3,10 @@
 import { createChecker } from './check.js';
 import { chartShelves, GENRES, mergeCharts } from './rules/charts.js';
 import { myRanking, playedToRelease, playsFor, yearsOffered } from './rules/past-years.js';
-import { rankSongs } from './rules/songs.js';
-import { addDays, count, localDate } from './rules/text.js';
+import { canCompare, scoreByName, scoreByPlace } from './rules/songs.js';
+import { addDays, count, localDate, normalize } from './rules/text.js';
 import { VISIT_GAP_MS } from './rules/visits.js';
 import { createApple } from './services/apple.js';
-import { createLastfm } from './services/lastfm.js';
 import { createPlayer } from './services/player.js';
 import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
@@ -28,17 +27,17 @@ const store = createStore(storage);
 const statsfm = createStatsfm();
 const appleTimes = store.cache('apple', 60 * 1000);
 const apple = createApple({ recent: { get: () => appleTimes.get('times'), set: times => appleTimes.set('times', times) } });
-const lastfm = createLastfm({ cache: store.cache('listeners', DAY) });
 const audio = new Audio();
 window.inRotationAudio = audio; // handy in the browser's console, and for the smoke tests
 const player = createPlayer(audio);
 const checker = createChecker({ statsfm, apple, store, onUpdate: onCheck });
 
+const popularityCache = store.cache('popularity', DAY);
 const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
 
-const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best of past years' }];
+const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best by year' }];
 
 const state = {
   screen: store.settings.username ? 'shop' : 'setup', // or 'turntable'
@@ -51,6 +50,7 @@ const state = {
   charts: { lists: new Map(), loading: false, missing: [] },
   genre: null,        // null means every genre
   best: { year: null, by: 'critics', critics: null, covers: null, played: null, problem: null },
+  undo: null,         // the artist just hidden, while the Undo message shows
   place: null,        // where you were before the turntable: { top, key }
 };
 
@@ -63,7 +63,7 @@ function draw() {
   if (state.screen === 'setup') { replaceContent(root, renderSetup(state.setup, setupActions)); return; }
   if (state.screen === 'turntable') return; // it draws itself, so the record keeps spinning
   if (!state.check) return;
-  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more };
+  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo };
   if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
   if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
   replaceContent(root, renderWall({
@@ -105,6 +105,7 @@ function onCheck(check) {
     // The name works once there are artists for it. Until then, stay on the first screen.
     if (!check.total && check.status !== 'done') return;
     if (setup.name.toLowerCase() !== store.settings.username.toLowerCase()) {
+      clearUndo();
       Object.assign(state, { more: {}, specialOpen: false, tab: 'mine' });
       state.best.played = null;
     }
@@ -160,10 +161,28 @@ const shopActions = {
     if (state.more[key] >= list.length) focusKey(root, `cover-${list[shown].id}`);
   },
   unhide(key) {
+    clearUndo();
     person().set('hidden', person().get('hidden', []).filter(artist => artist.key !== key));
     draw();
   },
 };
+
+// --- Undoing "Not my artist" ---
+
+const UNDO_MS = 15000;
+let undoTimer = null;
+
+function clearUndo() {
+  clearTimeout(undoTimer);
+  state.undo = null;
+}
+
+/** Shows the Undo message for a while. The Hidden artists list still works after it goes. */
+function offerUndo(artist) {
+  clearUndo();
+  state.undo = artist;
+  undoTimer = setTimeout(() => { clearUndo(); draw(); }, UNDO_MS);
+}
 
 // --- All new releases ---
 
@@ -212,17 +231,19 @@ function chartView() {
   };
 }
 
-// --- Best of past years ---
+// --- Best by year ---
 
 async function loadBest() {
   const { best } = state;
-  best.year ??= yearsOffered(today())[0];
   best.problem = null;
   if (!best.critics) {
     try {
       best.critics = await (await fetch('data/critics.json')).json();
-    } catch { best.critics = { poll: '', years: {} }; }
+    } catch { best.critics = { years: {} }; }
   }
+  // Open on the newest year that has both rankings, so early January doesn't open on an empty one.
+  const years = yearsOffered(today());
+  best.year ??= years.find(year => best.critics.years[year]) ?? years[0];
   if (state.tab === 'best') draw();
   loadCovers();
   const { username } = store.settings;
@@ -276,12 +297,12 @@ function bestView() {
   } else if (played) {
     ranked = myRanking(played, year).map((album, i) => ({ release: playedToRelease(album), rank: i + 1, plays: album.plays, note: playedText(album.plays) }));
   }
-  const place = by === 'critics' ? `in the ${year} critics poll` : `of your ${year} albums`;
+  const place = by === 'critics' ? `in the critics’ ${year} ranking` : `of your ${year} albums`;
   const line = release => {
     const one = ranked.find(item => item.release.id === release.id);
     return one ? `No. ${one.rank} ${place}. ${one.note}`.trim() : '';
   };
-  return { year, years: yearsOffered(today()), by, list, poll: critics?.poll, ready: Boolean(critics), played, problem, ranked, line };
+  return { year, years: yearsOffered(today()), by, list, ready: Boolean(critics), played, problem, ranked, line };
 }
 
 // --- The turntable ---
@@ -311,10 +332,10 @@ export function openAlbum(release, shelf, line) {
   state.open = {
     release, fullShelf: shelf, shelf: shelf.slice(from, from + STRIP),
     line: typeof line === 'function' ? line(release) : line ?? playsLine(release), lineFor: line,
-    load: 'loading', ranking: rankSongs([], new Map()), popularity: 'no-key',
+    load: 'loading', popularity: 'none', scores: new Map(),
     leaving: false, playing: null, clipFailed: false,
     // Charts match your artists by name alone, so hiding from there could hide the wrong one.
-    canHide: state.tab === 'mine' && Boolean(release.artistKey), showAll: false, songs: [],
+    canHide: state.tab === 'mine' && Boolean(release.artistKey), songs: [],
     appleUrl: release.appleUrl, copyright: release.copyright, today: today(),
   };
   replaceContent(root, renderTurntable(state.open, tableActions));
@@ -349,30 +370,49 @@ function loadSongs() {
       // An id can be missing or out of date, so fall back to looking for the names.
       const album = /^\d+$/.test(release.id) ? await apple.album(release.id) : null;
       if (album) return album;
-      const id = await apple.findAlbum(release.artistName, release.title);
+      const mine = (person().get('artists', null)?.list ?? []).find(artist => normalize(artist.name) === normalize(release.artistName));
+      const id = await apple.findAlbum(release.artistName, release.title, mine?.appleIds, release.id);
       return id ? apple.album(id) : null;
     },
     album => {
       const songs = album?.songs ?? [];
       updateOpen({
-        load: 'ready', songs, ranking: rankSongs(songs, new Map()),
+        load: 'ready', songs,
         appleUrl: album?.release.appleUrl || release.appleUrl, copyright: album?.release.copyright || release.copyright,
       });
-      if (songs.length) loadPopularity();
+      if (songs.length > 1) loadPopularity(album);
     },
     () => updateOpen({ load: 'failed' }),
   );
 }
 
-function loadPopularity() {
-  const { songs } = state.open;
-  const { lastfmKey } = store.settings;
-  if (!lastfmKey) { updateOpen({ popularity: 'no-key' }); return; }
+/**
+ * Finds how popular each song is. stats.fm has Spotify's scores, but for few new albums,
+ * so those go by Apple's list of the artist's songs instead. Gives { from, scores }.
+ */
+async function findPopularity({ release, artistId, songs }) {
+  const saved = popularityCache.get(release.id);
+  if (saved) return { from: saved.from, scores: new Map(saved.scores) };
+  let from = 'statsfm', problem = null, scores = new Map();
+  try { scores = scoreByName(songs, await statsfm.songPopularity(release)); } catch (error) { problem = error; }
+  if (!canCompare(songs, scores) && artistId) {
+    from = 'apple';
+    scores = scoreByPlace(songs, await apple.artistSongs(artistId));
+  }
+  if (!canCompare(songs, scores)) {
+    if (problem) throw problem; // stats.fm might have known
+    from = 'none';
+  }
+  popularityCache.set(release.id, { from, scores: [...scores] });
+  return { from, scores };
+}
+
+function loadPopularity(album) {
   updateOpen({ popularity: 'loading' });
   forOpenAlbum(
-    () => lastfm.listeners(songs, lastfmKey),
-    counts => updateOpen({ popularity: 'ready', ranking: rankSongs(songs, counts) }),
-    error => updateOpen({ popularity: error.reason ?? 'down' }),
+    () => findPopularity(album),
+    ({ from, scores }) => updateOpen({ popularity: from, scores }),
+    () => updateOpen({ popularity: 'down' }),
   );
 }
 
@@ -389,17 +429,14 @@ const tableActions = {
   back: leave,
   open: release => openAlbum(release, state.open.fullShelf, state.open.lineFor),
   play: song => player.toggle(song),
-  toggleAll: () => updateOpen({ showAll: !state.open.showAll }),
   loadAgain: () => loadSongs(),
-  saveKey(key) {
-    if (!key) return;
-    store.saveSettings({ lastfmKey: key });
-    loadPopularity();
-  },
   hideArtist() {
     const { artistKey, artistName } = state.open.release;
     const hidden = person().get('hidden', []).filter(artist => artist.key !== artistKey);
-    person().set('hidden', [...hidden, { key: artistKey, name: artistFor(artistKey)?.name ?? artistName }]);
+    const artist = { key: artistKey, name: artistFor(artistKey)?.name ?? artistName };
+    person().set('hidden', [...hidden, artist]);
+    offerUndo(artist);
+    state.place.key = 'undo';
     leave();
   },
 };

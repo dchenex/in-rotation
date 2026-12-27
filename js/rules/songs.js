@@ -1,13 +1,31 @@
-// Puts an album's songs in order of popularity. Used by the turntable. Pure rules, no network or page.
+// Works out how popular an album's songs are. Used by the turntable. Pure rules, no network or page.
+import { normalize } from './text.js';
 
-const ENOUGH = 100; // fewer listeners than this and the order means little
+const ENOUGH = 3; // with fewer songs known than this, the order means little
 
-/** `counts` holds listeners per song id. Songs without a count follow, in album order. */
-export function rankSongs(songs, counts) {
-  const top = Math.max(0, ...songs.map(song => counts.get(song.id) ?? 0));
-  const known = songs.some(song => counts.has(song.id));
-  const ranked = known && top >= ENOUGH;
-  const shared = songs.map(song => ({ ...song, share: ranked && counts.has(song.id) ? counts.get(song.id) / top : null }));
-  if (ranked) shared.sort((a, b) => (b.share ?? -1) - (a.share ?? -1));
-  return { songs: shared, ranked, tooNew: known && !ranked };
+/** "Tyrants (feat. Omar Apollo)" and "TYRANTS" are the same song. */
+const plain = name => normalize(name.replace(/\s*[([](feat\.|ft\.|featuring|with)\s[^)\]]*[)\]]/gi, ''));
+
+/** Matches `counted`, a list of { name, score }, to the album's songs. Gives a Map of song id to score. A score of 0 means unknown. */
+export function scoreByName(songs, counted) {
+  const best = new Map();
+  for (const { name, score } of counted) best.set(plain(name), Math.max(best.get(plain(name)) ?? 0, score));
+  return new Map(songs.map(song => [song.id, best.get(plain(song.name)) ?? 0]).filter(([, score]) => score > 0));
+}
+
+/** The same, from a plain list of names with the most popular first. */
+export function scoreByPlace(songs, names) {
+  return scoreByName(songs, names.map((name, place) => ({ name, score: names.length - place })));
+}
+
+/** Whether enough songs have a score to compare them. Otherwise one lucky match would look like the hit. */
+export function canCompare(songs, scores) {
+  const known = songs.filter(song => scores.has(song.id)).length;
+  return songs.length > 1 && known >= Math.min(ENOUGH, songs.length);
+}
+
+/** The ids of the three most popular songs, or of the top one when the album has under six. */
+export function favorites(songs, scores) {
+  const best = songs.filter(song => scores.has(song.id)).sort((a, b) => scores.get(b.id) - scores.get(a.id));
+  return new Set(best.slice(0, songs.length < 6 ? 1 : 3).map(song => song.id));
 }

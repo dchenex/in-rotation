@@ -1,7 +1,7 @@
 # In Rotation
 
 A web page that shows you new albums, EPs and singles from the 1,000 artists you've played most.
-Two more tabs show popular new albums from anyone, and the best albums of past years. Pick any
+Two more tabs show popular new albums from anyone, and the best albums of each year since 2015. Pick any
 album to put it on the turntable, hear its songs, and open it in Spotify, Apple Music or
 Album of the Year (AOTY).
 
@@ -31,19 +31,21 @@ files and nothing else. `render.yaml` holds the settings.
 
 After that, every change merged to `main` goes online by itself.
 
-- **Anyone with the address can open it.** They see the empty first screen, not your username, key
-  or albums, because those are saved only in your browser.
+- **Anyone with the address can open it.** They see the empty first screen, not your username or
+  albums, because those are saved only in your browser.
 - **The online copy starts fresh.** Browsers keep each address's data apart, so type your username
-  and Last.fm key again there. Hidden artists and "new" marks don't carry over from your computer.
+  again there. Hidden artists and "new" marks don't carry over from your computer.
 
-## See the most popular songs first
+## Popular songs
 
-This needs a free Last.fm key:
+An album's songs stay in album order. Stars mark the ones people play most, the top three or just the
+top one on a short release. There's nothing to sign up for.
 
-1. Make one at <https://www.last.fm/api/account/create>. Only the application name matters.
-2. Open any album in In Rotation, paste the **API key** (not the shared secret), and press Save key.
-
-The key stays in your browser. It is never part of the code.
+- **Bars** are Spotify's popularity score, from 0 to 100, as stats.fm has it. It's a score for how much
+  a song is played compared with others, not a number of plays. Spotify doesn't share play counts.
+- **New albums** mostly have no score yet, so their stars come from the order in which Apple lists
+  the artist's songs. Apple doesn't say how it picks that order, so treat those as a good guess.
+- If neither knows enough of the songs, the page says so and shows no stars.
 
 ## Good to know
 
@@ -51,7 +53,7 @@ The key stays in your browser. It is never part of the code.
   you've been away for six hours, so reloading doesn't lose anything.
 - **What it remembers** stays in this browser, so another browser or computer starts fresh.
 - **Not my artist:** stats.fm sometimes mixes up two artists with one name. That button hides the
-  wrong one, and "Hidden artists" at the bottom of the page brings it back.
+  wrong one. Press Undo right after, or use "Hidden artists" at the bottom of the page any time later.
 - **Song ratings** stay on AOTY's own page. The button opens it beside the app.
 
 ## How it's put together
@@ -66,7 +68,7 @@ Each file does one job and starts with a short note saying what that is.
 | `js/app.js` | The middle of it all: keeps track of what's on screen, and connects the parts below |
 | `js/check.js` | Runs a release check from start to finish |
 | `js/rules/` | Decisions, such as "is this a reissue?" or "is this new?" No internet, no page, so they are easy to test |
-| `js/services/` | Talking to the outside: stats.fm, Apple, Last.fm, the clip player and the browser's storage |
+| `js/services/` | Talking to the outside: stats.fm, Apple, the clip player and the browser's storage |
 | `js/ui/` | Drawing each screen |
 | `data/critics.json` | The critics' top 10s |
 | `tests/` | Checks that everything still works |
@@ -83,6 +85,10 @@ artists and `services/apple.js` for their albums. The files in `rules/` decide w
 
 ## Add a critics' year
 
-Open `data/critics.json` and copy a whole year. Change the year, the `source` address, and the ten
-albums. `appleId` is the number at the end of the album's address on music.apple.com, or `null` if
+The lists come from the Village Voice's Pazz & Jop poll (2015 to 2017), the Uproxx Music Critics Poll
+(2018 to 2024), and Metacritic's average review scores (2025 on, because no Uproxx poll turned up).
+A poll and an average can favor different albums, so the page says which one it's showing.
+
+Open `data/critics.json` and copy a whole year. Change the year, its `name` and `source` address, and
+the ten albums. `kind` is `vote` for a poll or `scores` for average scores, which also need an `asOf` date. `appleId` is the number at the end of the album's address on music.apple.com, or `null` if
 Apple doesn't have it. Then run `npm test`, which says if anything is missing.

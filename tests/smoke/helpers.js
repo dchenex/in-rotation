@@ -35,7 +35,7 @@ export const album = (id, name, date = '2026-12-01', over = {}) => ({
   collectionViewUrl: `https://music.apple.com/us/album/${id}`, copyright: '℗ 2026 Some Label', ...over,
 });
 export const song = (id, name, number, over = {}) => ({
-  wrapperType: 'track', kind: 'song', trackId: id, trackName: name, artistName: 'Artist 1', discNumber: 1, trackNumber: number,
+  wrapperType: 'track', kind: 'song', trackId: id, trackName: name, artistId: 9000, artistName: 'Artist 1', discNumber: 1, trackNumber: number,
   trackTimeMillis: 185000, previewUrl: `https://audio-ssl.itunes.apple.com/${id}.m4a`, ...over,
 });
 
@@ -46,7 +46,7 @@ export const song = (id, name, number, over = {}) => ({
 export function world(over = {}) {
   return {
     user: 'public', artists: [{ id: 1, name: 'Artist 1', plays: 1470, albums: [album(11, 'First Album')] }],
-    songs: {}, albums: [], listeners: {}, charts: {}, playedAlbums: [], search: [], lookupFails: false, asked: [], ...over,
+    songs: {}, albums: [], popularity: {}, artistSongs: [], charts: {}, playedAlbums: [], search: [], lookupFails: false, asked: [], ...over,
   };
 }
 
@@ -58,20 +58,19 @@ async function respond(w, url) {
   if (hostname === 'api.stats.fm') {
     if (w.user === 'down') return failure;
     if (w.user === 'missing') return { ...failure, status: 404 };
+    // stats.fm's search gives every album in this world under its Apple id. `popularity` is a score per song name.
+    if (pathname.endsWith('/search')) return w.popularity === 'down' ? failure : json({ items: { albums: w.artists.flatMap(a => a.albums ?? []).map(a => ({ id: a.collectionId, name: a.collectionName, externalIds: { appleMusic: [String(a.collectionId)] } })) } });
+    if (pathname.endsWith('/tracks')) return json({ items: Object.entries(w.popularity).map(([name, spotifyPopularity]) => ({ name, spotifyPopularity })) });
     if (pathname.endsWith('/top/artists')) return json({ items: w.artists.map((a, i) => ({ position: i + 1, streams: a.plays, artist: { id: a.id, name: a.name, externalIds: { appleMusic: a.noApple ? [] : [String(a.id)] } } })) });
     if (pathname.endsWith('/top/albums')) return json({ items: q.get('offset') === '0' ? w.playedAlbums : [] });
     return json({ item: { privacySettings: { profile: w.user !== 'private', topArtists: true } } });
-  }
-  if (hostname === 'ws.audioscrobbler.com') {
-    if (q.get('api_key') === 'wrong') return json({ error: 10 });
-    const n = w.listeners[q.get('track')];
-    return json(n === undefined ? { error: 6 } : { track: { listeners: String(n) } });
   }
   if (hostname === 'itunes.apple.com') {
     if (pathname.includes('/rss/')) return w.charts[pathname.match(/genre=(\d+)/)?.[1] ?? 'all'] ?? json({ feed: {} });
     if (pathname === '/search') return json({ results: w.search });
     const ids = q.get('id').split(',');
     if (q.get('entity') === 'song') {
+      if (ids[0] === '9000') return json({ results: w.artistSongs.map((trackName, i) => ({ kind: 'song', trackId: i, trackName })) });
       const songs = w.songs[ids[0]];
       if (typeof songs === 'function') return songs();
       const row = [...w.artists.flatMap(a => a.albums ?? []), ...w.albums, ...w.search].find(a => String(a.collectionId) === ids[0]);

@@ -22,7 +22,10 @@ export function cover(release, { size = 'big', sticker, onPick }) {
   sticker && h('span', { class: `sticker ${sticker.tone}` }, sticker.text));
 }
 
-const caption = (release, extra) => h('div', { class: 'caption' }, h('strong', {}, release.title), release.artistName, extra && h('span', {}, extra));
+/** Long titles and names stop at two lines. Point at one to read the rest. */
+export const caption = (release, extra) => h('div', { class: 'caption' },
+  h('strong', { class: 'clip', title: release.title }, release.title),
+  h('span', { class: 'clip', title: release.artistName }, release.artistName), extra && h('span', {}, extra));
 
 export function moreButton(key, shown, total, onMore) {
   return shown < total && h('button', { class: 'button line', 'data-key': `more-${key}`, onClick: onMore }, 'Show more');
@@ -57,11 +60,12 @@ export function rack({ key, label, releases, shown, onMore, onPick }) {
 export const pill = (text, on, onClick, key) => h('button', { class: 'pill', 'aria-pressed': String(on), 'data-key': key ?? `pill-${text}`, onClick }, text);
 
 /** The blue header with folder tabs, around whichever tab is open. */
-export function frame({ tab, tabs }, { openTab }, ...content) {
+export function frame({ tab, tabs, undo }, { openTab, unhide }, ...content) {
   return h('div', { class: 'shop' },
     h('header', { class: 'top' },
       h('h1', { class: 'logo' }, 'In Rotation'),
       tabs.length > 1 && h('nav', { 'aria-label': 'Sections' }, tabs.map(({ id, name }) =>
         h('button', { class: 'tab', 'data-key': `tab-${id}`, 'aria-current': id === tab ? 'page' : null, onClick: () => openTab(id) }, name)))),
-    h('main', {}, content));
+    h('main', {}, content),
+    undo && h('div', { class: 'toast', role: 'status' }, `${undo.name} is hidden.`, h('button', { class: 'button yellow', 'data-key': 'undo', onClick: () => unhide(undo.key) }, 'Undo')));
 }

@@ -3,7 +3,7 @@
 import { GENRES } from '../rules/charts.js';
 import { shortDate } from '../rules/text.js';
 import { h } from './dom.js';
-import { cover, frame, moreButton, pill, shelf } from './parts.js';
+import { caption, cover, frame, moreButton, pill, shelf } from './parts.js';
 
 const names = list => new Intl.ListFormat('en').format(list);
 
@@ -33,6 +33,6 @@ export function renderAllReleases(state, actions) {
       h('h2', { class: 'sign' }, 'More from the last 90 days'),
       h('div', { class: 'rack wide' }, more.slice(0, shown(key('more'), 14)).map(release => h('div', {},
         cover(release, { size: 'small', onPick: () => actions.open(release, more) }),
-        h('div', { class: 'caption' }, h('strong', {}, release.title), release.artistName, h('span', {}, `${shortDate(release.date)}, ${release.genre}`))))),
+        caption(release, `${shortDate(release.date)}, ${release.genre}`)))),
       moreButton(key('more'), shown(key('more'), 14), more.length, grow('more', 14, more))));
 }

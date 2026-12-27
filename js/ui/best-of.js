@@ -1,7 +1,7 @@
-// Draws the Best of past years tab: pick a year and a ranking, No. 1 large, 2 to 10 as rows.
+// Draws the Best by year tab: pick a year and a ranking, No. 1 large, 2 to 10 as rows.
 // app.js works out the ranking and swaps the result onto the page.
 import { aotyYearLink, openBeside } from '../links.js';
-import { count } from '../rules/text.js';
+import { count, longDate } from '../rules/text.js';
 import { h } from './dom.js';
 import { cover, frame, picture, pill } from './parts.js';
 
@@ -10,8 +10,11 @@ const PROBLEMS = {
   down: 'stats.fm isn’t answering, so your own plays aren’t here.',
 };
 
+/** How each critics' list was made. A vote and an average score can favor different albums. */
+const KINDS = { vote: 'a yearly vote by music critics', scores: 'ranked by the average score in critics’ reviews' };
+
 export function renderBestOf(state, actions) {
-  const { year, years, by, list, poll, ready, played, problem, ranked, line } = state;
+  const { year, years, by, list, ready, today, played, problem, ranked, line } = state;
   if (!ready) return frame(state, actions, h('p', { role: 'status' }, 'Getting the lists…'));
   const releases = ranked.map(one => one.release);
   const pick = release => actions.open(release, releases, line);
@@ -25,8 +28,8 @@ export function renderBestOf(state, actions) {
     h('div', {},
       h('h2', { class: 'sign big' }, by === 'critics' ? `Critics’ best albums of ${year}` : `Your most played albums from ${year}`),
       h('p', {}, by === 'critics'
-        ? ['The top 10 from the ', h('a', { href: list.source, target: '_blank', rel: 'noopener' }, poll), ', a yearly vote by music critics. ']
-        : [`Albums that came out in ${year}, ranked by how often you’ve played them. `, !list && `There’s no ${year} critics’ list here. `],
+        ? ['The top 10 from ', h('a', { href: list.source, target: '_blank', rel: 'noopener' }, list.name), `, ${KINDS[list.kind]}. `, list.asOf && `Scores as of ${longDate(list.asOf)}. `]
+        : [`Albums that came out in ${year}${today.startsWith(String(year)) ? ' so far' : ''}, ranked by how often you’ve played them. `, !list && `There’s no ${year} critics’ list here. `],
       h('a', { href: aotyYearLink(year), target: '_blank', rel: 'noopener', onClick: event => { event.preventDefault(); openBeside(event.currentTarget.href); } }, `AOTY’s ${year} list`))),
     problem ? h('div', { class: 'status' }, h('p', { class: 'notice' }, PROBLEMS[problem] ?? PROBLEMS.down, ' ', h('button', { class: 'button line', 'data-key': 'best-again', onClick: actions.loadBest }, 'Try again')))
       : !played && h('p', { role: 'status' }, 'Getting your most played albums from stats.fm…'),
@@ -40,6 +43,6 @@ export function renderBestOf(state, actions) {
         h('button', { class: 'ranked-row', 'data-key': `cover-${release.id}`, 'aria-label': `${release.artistName}, ${release.title}`, onClick: () => pick(release) },
           h('span', { class: 'place-number' }, rank),
           picture(release.cover, 130),
-          h('span', { class: 'names' }, h('strong', {}, release.title), release.artistName),
+          h('span', { class: 'names' }, h('strong', { class: 'clip', title: release.title }, release.title), release.artistName),
           h('span', { class: 'plays' }, plays > 0 && count(plays, 'play')))))));
 }

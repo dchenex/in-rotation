@@ -83,15 +83,22 @@ test('the check leaves room for an album you open', async () => {
   await Promise.all(all);
 });
 test('songs are sorted by disc then number, with clips', async () => {
-  const song = (id, disc, n, over = {}) => ({ wrapperType: 'track', kind: 'song', trackId: id, trackName: `S${id}`, artistName: 'A', discNumber: disc, trackNumber: n, trackTimeMillis: 174499, previewUrl: 'https://p', ...over });
+  const song = (id, disc, n, over = {}) => ({ wrapperType: 'track', kind: 'song', trackId: id, trackName: `S${id}`, artistId: 4, artistName: 'A', discNumber: disc, trackNumber: n, trackTimeMillis: 174499, previewUrl: 'https://p', ...over });
   const { api } = setup(() => json({ results: [album(7, '2026-12-01'), song(3, 2, 1), song(2, 1, 2, { previewUrl: undefined }), song(1, 1, 1), { wrapperType: 'track', kind: 'music-video', trackId: 9 }] }));
   const got = await api.album('7');
   assert.equal(got.release.id, '7');
+  assert.equal(got.artistId, '4');
   assert.deepEqual(got.songs.map(s => s.id), ['1', '2', '3']);
   assert.deepEqual(got.songs[1], { id: '2', name: 'S2', artistName: 'A', number: 2, disc: 1, seconds: 174, previewUrl: null });
   const real = setup(() => json(saved('apple-songs.json')));
   const dream = await real.api.album('6806315557');
   assert.deepEqual([dream.songs.length, dream.songs[0].name], [12, 'Penelope']);
+});
+test('an artist’s songs are read by name, in Apple’s order', async () => {
+  const { api, asked } = setup(() => json({ results: [row(5), { kind: 'song', trackName: 'Hit' }, { kind: 'music-video', trackName: 'Hit video' }, { kind: 'song', trackName: 'Deep cut' }] }));
+  assert.deepEqual(await api.artistSongs('5'), ['Hit', 'Deep cut']);
+  const q = new URL(asked[0]).searchParams;
+  assert.deepEqual([q.get('id'), q.get('entity'), q.get('limit')], ['5', 'song', '200']);
 });
 test('an album Apple no longer has gives null', async () => {
   assert.equal(await setup(() => json({ resultCount: 0, results: [] })).api.album('1'), null);
@@ -107,6 +114,13 @@ test('findAlbum needs both names equal', async () => {
     { collectionId: 3, artistName: 'KELELA', collectionName: 'RAVEN - EP' }] }));
   assert.equal(await api.findAlbum('Kelela', 'Raven'), '3');
   assert.equal(await api.findAlbum('Kelela', 'Aquaphoria'), null);
+});
+test('findAlbum reads the artist’s own albums when it can, and only then searches', async () => {
+  const { api, asked } = setup(url => json({ results: url.pathname === '/lookup' ? [row(5), album(1, '2025-01-01', { collectionName: 'Blush' }), album(2, '2025-01-01', { collectionName: 'BLUSH', collectionExplicitness: 'explicit' })] : [] }));
+  assert.equal(await api.findAlbum('Kevin Abstract', 'Blush', ['5']), '2');
+  assert.equal(asked.length, 1);
+  assert.equal(await api.findAlbum('Kevin Abstract', 'Other', ['5']), null);
+  assert.equal(asked.length, 3);
 });
 test('albumsById reads several at once', async () => {
   const { api, asked } = setup(() => json({ results: [album(1, '2024-01-01'), album(2, '2023-01-01')] }));

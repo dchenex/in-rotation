@@ -47,9 +47,11 @@ test('future dates go to coming, soonest first, whatever their type', () => {
   assert.deepEqual(ids(g.coming), ['soon', 'later']);
   assert.deepEqual(ids(g.fresh), ['today']);
 });
-test('other groups sort by plays, highest first', () => {
-  const g = group([rel('a', { plays: 1 }), rel('b', { plays: 5 }), rel('c', { plays: 1 }), rel('d', { plays: 5 })], { c: 1, d: 1 });
-  assert.deepEqual([ids(g.fresh), ids(g.earlier)], [['b', 'a'], ['d', 'c']]);
+test('other groups sort by date, newest first, then by plays on the same day', () => {
+  const on = (id, date, plays, over) => rel(id, { date, plays, ...over });
+  const g = group([on('old', '2026-11-01', 99), on('new', '2026-12-20', 1), on('newToo', '2026-12-20', 5), on('c', '2026-11-02', 9), on('d', '2026-11-03', 1),
+    on('s1', '2026-11-01', 9, { type: 'single' }), on('s2', '2026-12-01', 1, { type: 'ep' }), on('r1', '2026-11-01', 9, { special: true }), on('r2', '2026-12-01', 1, { special: true })], { c: 1, d: 1 });
+  assert.deepEqual([ids(g.fresh), ids(g.earlier), ids(g.singles.fresh), ids(g.special.items)], [['newToo', 'new', 'old'], ['d', 'c'], ['s2', 's1'], ['r2', 'r1']]);
 });
 test('EPs and singles go to the rack', () => {
   const g = group([rel('ep', { type: 'ep' }), rel('one', { type: 'single' })], { one: 1 });

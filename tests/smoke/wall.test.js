@@ -144,3 +144,9 @@ check('lists artists Apple does not have', world({ artists: [{ id: 1, name: 'Art
   await app.done();
   await page.getByText('Miss Buttons').waitFor();
 });
+check('long titles stop at two lines, with the whole title on hover', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'A Very Long Title '.repeat(12).trim())] }] }), async (page, w, app) => {
+  await app.done();
+  const title = page.locator('.caption strong');
+  assert.ok((await title.boundingBox()).height < 42);
+  assert.match(await title.getAttribute('title'), /^A Very Long Title.*Title$/);
+});

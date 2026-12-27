@@ -1,6 +1,6 @@
 // Decides when a new visit starts, which releases are new in it, and which shelf each goes on.
 // Used by the release check and the wall. Pure rules, no network or page.
-import { byPlays } from './releases.js';
+import { byDate } from './releases.js';
 import { addDays } from './text.js';
 
 export const VISIT_GAP_MS = 6 * 60 * 60 * 1000;
@@ -27,7 +27,7 @@ export function recordFound(found, releases, visitId, today) {
   return next;
 }
 
-/** Sorts releases onto the wall's shelves. `show` says which types are switched on. */
+/** Sorts releases onto the wall's shelves, newest first. Upcoming ones go soonest first. `show` says which types are switched on. */
 export function groupReleases(releases, found, visitId, today, show) {
   const groups = {
     fresh: [], earlier: [], coming: [],
@@ -35,7 +35,7 @@ export function groupReleases(releases, found, visitId, today, show) {
     special: { items: [], newCount: 0 },
     newCounts: { album: 0, ep: 0, single: 0 },
   };
-  for (const release of [...releases].sort(byPlays)) {
+  for (const release of [...releases].sort(byDate)) {
     const isNew = found[release.seenKey]?.visit === visitId;
     if (release.special) {
       groups.special.items.push(release);

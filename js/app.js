@@ -44,6 +44,7 @@ const state = {
   tab: 'mine',
   setup: { name: store.settings.username, looking: false, reason: null, canCancel: false },
   check: null,        // the latest news from the release check
+  type: 'all',        // which type My artists shows
   more: {},           // how many covers each shelf shows, once "Show more" is pressed
   specialOpen: false, // whether the reissues are showing
   open: null,         // the album on the turntable
@@ -67,7 +68,7 @@ function draw() {
   if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
   if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
   replaceContent(root, renderWall({
-    ...shared, check: state.check, username: store.settings.username, show: store.settings.show,
+    ...shared, check: state.check, username: store.settings.username, type: state.type,
     hidden: person().get('hidden', []), saving: store.working(), specialOpen: state.specialOpen,
   }, shopActions));
 }
@@ -148,11 +149,7 @@ const shopActions = {
   },
   checkAgain() { checker.start({ username: store.settings.username, force: true }); },
   retry() { checker.retry(); focusKey(root, 'again'); },
-  toggleType(type) {
-    const { show } = store.settings;
-    store.saveSettings({ show: { ...show, [type]: !show[type] } });
-    draw();
-  },
+  pickType(type) { state.type = type; draw(); },
   toggleSpecial() { state.specialOpen = !state.specialOpen; draw(); },
   showMore(key, shown, step, list) {
     state.more[key] = shown + step;

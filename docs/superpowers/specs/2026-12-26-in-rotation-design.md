@@ -38,12 +38,12 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 
 **The wall**
 
-- New albums stand face out on wooden shelves, each with a date sticker.
+- Records lean on walnut shelves, each a flat card sleeve with the vinyl peeking out. The date is a gold label centered on the shelf edge, so nothing covers the art. Daniel asked for this on 27 December 2026.
 - Below them, a smaller shelf holds earlier albums and those coming up.
-- EPs and singles sit in a yellow rack.
+- EPs and singles sit on their own small shelves.
 - A closed button opens the reissues, live albums and remixes.
 - Each shelf starts with a few rows, most-played artists first, and a “Show more” button. This keeps a full first visit readable.
-- The top of the page has the username with a “change” link, the check’s progress, the “Check again” button and the switches for each type.
+- The top of the page has the username with a “change” link, the check’s progress, the “Check again” button and one picker: All, Albums, EPs or Singles.
 
 **The turntable**
 
@@ -52,13 +52,13 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 - Playing a clip spins the record and moves the arm. Both stay still when the device asks for reduced motion.
 - The other albums stay on a shelf below, and “Back to the wall” returns to the same spot.
 
-**The style:** cobalt blue, white pegboard, yellow and red. The app name, shelf signs and date stickers use the Shrikhand font, which Daniel picked for now. Everything else uses Archivo. Both are free on Google Fonts.
+**The style:** cobalt blue, white pegboard, yellow and red. The app name and shelf signs use the Shrikhand font, which Daniel picked for now. Everything else uses Archivo. Both are free on Google Fonts.
 
 **The rules behind it**
 
 - **Order:** each group is sorted by how often Daniel has played the artist. Coming up is sorted by date.
 - **Details:** the wall shows the cover, artist, title and date. The turntable adds track count, genre, explicit mark, Daniel’s play count, the artist’s rank, the copyright line and “Not my artist”.
-- **EPs and singles show by default,** under the albums in each group and in their own rack. Of about 890 releases found in the 90-day test, 645 were singles, so mixing them in would bury the albums. A switch hides each type, and the page remembers it.
+- **EPs and singles show by default,** under the albums in each group and on their own shelves. Of about 890 releases found in the 90-day test, 645 were singles, so mixing them in would bury the albums. The picker shows one type at a time, with a count for each, and starts on All at every visit.
 - **Reissues, live albums, remixes and DJ mixes** sit in a closed group at the bottom, picked out by words in the title such as “Anniversary”, “Deluxe” or “Live”. This is a best guess, so nothing is ever removed, only moved.
 - **“Not my artist”** on an album hides that artist. stats.fm sometimes ties two artists with the same name together: the test showed an album by a different Lawrence. A small “Hidden artists” list undoes it.
 - **First visit:** there is no last visit yet, so everything from the last 90 days appears as one group.
@@ -69,7 +69,7 @@ The page looks like a record shop: a wall of covers to browse, then a big turnta
 A second tab shows popular new albums from any artist, whether or not Daniel listens to them. Daniel asked for the tab on 26 December 2026. Its layout and source below are proposals.
 
 - **Tabs:** “My artists”, “All new releases” and “Best of past years” sit at the top of the page like folder tabs. The page opens on My artists.
-- **Layout:** genre buttons, then an “Out this week” shelf for the last 7 days, a “Popular this season” shelf, and a “More from the last 90 days” rack. An album appears in only one of them.
+- **Layout:** genre buttons, then an “Out this week” shelf for the last 7 days, a “Popular this season” shelf, and a smaller “More from the last 90 days” shelf. An album appears in only one of them.
 - **Turntable:** albums open on the same turntable. It shows Daniel’s play count when the artist is in their top 1,000.
 - **Source:** Apple’s public album charts, one for each of 15 genres plus the overall chart, merged and limited to the last 90 days. A test of the 15 genre charts found 186 different albums released since 10 October 2026.
 - **Order:** albums on the overall chart come first, in chart order. The rest follow by their best position on any genre chart. Picking a genre uses that genre’s own order.
@@ -127,7 +127,7 @@ The first is recommended even with only Daniel using it, because it finds releas
 
 **What counts as a visit:** a new visit starts when the page is opened six or more hours after it was last used. Reloading or pressing “Check again” sooner keeps the same visit, so new albums don’t disappear before Daniel has read them.
 
-**Hidden releases count too:** reissues, and any type Daniel has switched off, are tracked the same way even when they aren’t showing. The switches and the closed group show how many are new, such as “Singles (12 new)”. Turning a switch on puts older ones under Earlier, not New.
+**Hidden releases count too:** reissues, and types the picker isn’t showing, are tracked the same way. The closed group shows how many are new.
 
 **After a long break:** the 90 days stretch back to the last visit, up to one year, so a long gap doesn’t lose albums.
 

@@ -3,7 +3,7 @@
 import { aotyYearLink, openBeside } from '../links.js';
 import { count, longDate } from '../rules/text.js';
 import { h } from './dom.js';
-import { cover, frame, picture, pill } from './parts.js';
+import { cover, frame, ledge, picture, pill } from './parts.js';
 
 const PROBLEMS = {
   private: 'stats.fm is keeping your albums private. Open Settings there, then Privacy, and turn on Top albums.',
@@ -36,8 +36,8 @@ export function renderBestOf(state, actions) {
     played && !first && h('p', { class: 'lead' }, `None of your 2,000 most played albums came out in ${year}`),
     first && h('div', { class: 'best' },
       h('div', { class: 'number-one' },
-        cover(first.release, { sticker: { text: '1', tone: 'red' }, onPick: () => pick(first.release) }),
-        h('div', { class: 'wood' }),
+        cover(first.release, { onPick: () => pick(first.release) }),
+        ledge('No. 1'),
         h('div', { class: 'caption' }, h('strong', {}, first.release.title), h('span', { class: 'by' }, first.release.artistName), h('span', {}, first.note))),
       rest.length > 0 && h('div', { class: 'ranked' }, rest.map(({ release, rank, plays }) =>
         h('button', { class: 'ranked-row', 'data-key': `cover-${release.id}`, 'aria-label': `${release.artistName}, ${release.title}`, onClick: () => pick(release) },

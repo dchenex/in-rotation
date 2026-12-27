@@ -4,7 +4,7 @@ import { aotyLink, openBeside, spotifyLink } from '../links.js';
 import { favorites } from '../rules/songs.js';
 import { count, longDate } from '../rules/text.js';
 import { h, replaceContent, svg } from './dom.js';
-import { cover, picture } from './parts.js';
+import { cover, ledge, picture } from './parts.js';
 
 const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
 const icon = shape => svg('svg', { 'aria-hidden': 'true', width: 14, height: 14, viewBox: '0 0 14 14' }, svg('path', { d: shape, fill: 'currentColor' }));
@@ -117,7 +117,7 @@ export function renderTurntable(state, actions) {
         if (other.id === release.id) button.setAttribute('aria-current', 'true');
         return button;
       })),
-      h('div', { class: 'wood' })));
+      ledge()));
   updateTurntable(root, state, actions);
   return root;
 }

@@ -1,14 +1,18 @@
 // Starts the page, holds everything on screen in `state`, and connects the services to the screens.
 // Screens never talk to a service themselves: they call one of the `actions` below.
 import { createChecker } from './check.js';
+import { chartShelves, GENRES, mergeCharts } from './rules/charts.js';
+import { myRanking, playedToRelease, playsFor, yearsOffered } from './rules/past-years.js';
 import { rankSongs } from './rules/songs.js';
-import { count, localDate } from './rules/text.js';
+import { addDays, count, localDate } from './rules/text.js';
 import { VISIT_GAP_MS } from './rules/visits.js';
 import { createApple } from './services/apple.js';
 import { createLastfm } from './services/lastfm.js';
 import { createPlayer } from './services/player.js';
 import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
+import { renderAllReleases } from './ui/all-releases.js';
+import { renderBestOf } from './ui/best-of.js';
 import { focusKey, replaceContent } from './ui/dom.js';
 import { renderSetup } from './ui/setup.js';
 import { renderTurntable, updateTurntable } from './ui/turntable.js';
@@ -29,7 +33,11 @@ window.inRotationAudio = audio; // handy in the browser's console, and for the s
 const player = createPlayer(audio);
 const checker = createChecker({ statsfm, apple, store, onUpdate: onCheck });
 
-const TABS = [{ id: 'mine', name: 'My artists' }];
+const chartCache = store.cache('charts', DAY);
+const playedCache = store.cache('played-albums', DAY);
+const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
+
+const TABS = [{ id: 'mine', name: 'My artists' }, { id: 'all', name: 'All new releases' }, { id: 'best', name: 'Best of past years' }];
 
 const state = {
   screen: store.settings.username ? 'shop' : 'setup', // or 'turntable'
@@ -39,6 +47,9 @@ const state = {
   more: {},           // how many covers each shelf shows, once "Show more" is pressed
   specialOpen: false, // whether the reissues are showing
   open: null,         // the album on the turntable
+  charts: { lists: new Map(), loading: false, missing: [] },
+  genre: null,        // null means every genre
+  best: { year: null, by: 'critics', critics: null, covers: new Map(), played: null, problem: null },
   place: null,        // where you were before the turntable: { top, key }
 };
 
@@ -52,6 +63,8 @@ function draw() {
   if (state.screen === 'turntable') return; // it draws itself, so the record keeps spinning
   if (!state.check) return;
   const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more };
+  if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
+  if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
   replaceContent(root, renderWall({
     ...shared, check: state.check, username: store.settings.username, show: store.settings.show,
     hidden: person().get('hidden', []), saving: store.working(), specialOpen: state.specialOpen,
@@ -89,7 +102,10 @@ function onCheck(check) {
   if (setup.looking) {
     // The name works once there are artists for it. Until then, stay on the first screen.
     if (!check.total && check.status !== 'done') return;
-    if (setup.name.toLowerCase() !== store.settings.username.toLowerCase()) Object.assign(state, { more: {}, specialOpen: false });
+    if (setup.name.toLowerCase() !== store.settings.username.toLowerCase()) {
+      Object.assign(state, { more: {}, specialOpen: false, tab: 'mine' });
+      state.best.played = null;
+    }
     store.saveSettings({ username: setup.name });
     state.screen = 'shop';
     state.setup = { ...setup, looking: false, reason: null };
@@ -108,7 +124,18 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 document.addEventListener('click', stillHere);
 
 const shopActions = {
-  openTab() {},
+  openTab(tab) {
+    state.tab = tab;
+    draw();
+    window.scrollTo(0, 0);
+    if (tab === 'all') loadCharts();
+    if (tab === 'best') loadBest();
+  },
+  pickGenre(id) { state.genre = id; draw(); },
+  loadCharts,
+  pickYear(year) { state.best.year = year; draw(); loadCovers(); },
+  pickRanking(by) { state.best.by = by; draw(); },
+  loadBest,
   open: openFromShop,
   changeUser() {
     state.screen = 'setup';
@@ -135,6 +162,124 @@ const shopActions = {
     draw();
   },
 };
+
+// --- All new releases ---
+
+const CHARTS = [{ id: null, name: 'The overall chart' }, ...GENRES];
+
+/** Loads the charts that aren't already here from today, four at a time. */
+async function loadCharts() {
+  const { charts } = state;
+  if (charts.loading) return;
+  charts.lists = new Map();
+  charts.missing = [];
+  const queue = [];
+  for (const chart of CHARTS) {
+    const saved = chartCache.get(chart.id ?? 'all');
+    if (saved) charts.lists.set(chart.id, saved);
+    else queue.push(chart);
+  }
+  charts.loading = queue.length > 0;
+  draw();
+  const since = addDays(today(), -90);
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    while (queue.length) {
+      const chart = queue.shift();
+      try {
+        const list = (await apple.chart(chart.id)).filter(release => release.date >= since);
+        chartCache.set(chart.id ?? 'all', list);
+        charts.lists.set(chart.id, list);
+      } catch { charts.missing.push(chart.name); }
+      if (state.tab === 'all') draw();
+    }
+  }));
+  if (!charts.loading) return;
+  charts.loading = false;
+  if (state.tab === 'all') draw();
+}
+
+function chartView() {
+  const { charts, genre } = state;
+  const artists = person().get('artists', null)?.list ?? [];
+  const overall = charts.lists.get(genre) ?? [];
+  const genres = genre === null ? new Map([...charts.lists].filter(([id]) => id !== null)) : new Map();
+  return {
+    genre, loading: charts.loading, loaded: charts.lists.size, total: CHARTS.length, missing: charts.missing,
+    shelves: chartShelves(mergeCharts({ overall, genres }, today(), artists), today()),
+  };
+}
+
+// --- Best of past years ---
+
+async function loadBest() {
+  const { best } = state;
+  best.year ??= yearsOffered(today())[0];
+  best.problem = null;
+  if (!best.critics) {
+    try {
+      best.critics = await (await fetch('data/critics.json')).json();
+    } catch { best.critics = { poll: '', years: {} }; }
+  }
+  if (state.tab === 'best') draw();
+  loadCovers();
+  const { username } = store.settings;
+  if (best.played) return;
+  try {
+    let played = playedCache.get(username.toLowerCase());
+    if (!played) {
+      played = (await statsfm.topAlbums(username)).filter(album => album.date >= '2015');
+      playedCache.set(username.toLowerCase(), played);
+    }
+    if (username === store.settings.username) best.played = played;
+  } catch (error) {
+    if (username === store.settings.username) best.problem = error.reason ?? 'down';
+  }
+  if (state.tab === 'best') draw();
+}
+
+/** The critics' file holds only names and ids, so the covers and dates come from Apple. */
+async function loadCovers() {
+  const { year, critics, covers } = state.best;
+  const albums = critics?.years[year]?.albums;
+  if (!albums || covers.has(year)) return;
+  covers.set(year, new Map());
+  try {
+    let found = criticCache.get(year);
+    if (!found) {
+      const releases = await apple.albumsById(albums.map(album => album.appleId).filter(Boolean));
+      found = albums.map(album => [album.rank, releases.find(release => release.id === album.appleId)]).filter(([, release]) => release);
+      criticCache.set(year, found);
+    }
+    covers.set(year, new Map(found));
+  } catch { covers.delete(year); } // the list still shows, with plain covers
+  if (state.tab === 'best') draw();
+}
+
+function bestView() {
+  const { year, critics, covers, played, problem } = state.best;
+  const list = critics?.years[year] ?? null;
+  const by = list ? state.best.by : 'mine';
+  const playedText = plays => `You’ve played it ${count(plays, 'time')}.`;
+  let ranked = [];
+  if (by === 'critics') {
+    ranked = list.albums.map(({ rank, artist, title, appleId }) => {
+      const plays = played ? playsFor(played, artist, title) : 0;
+      const blank = playedToRelease({ id: `critics-${year}-${rank}`, appleIds: appleId ? [appleId] : [], artistName: artist, title, plays, date: '', cover: '', trackCount: 0 });
+      return {
+        release: { ...blank, ...covers.get(year)?.get(rank), artistName: artist, title }, rank, plays,
+        note: plays ? playedText(plays) : played ? 'It’s not among your 2,000 most played albums.' : '',
+      };
+    });
+  } else if (played) {
+    ranked = myRanking(played, year).map((album, i) => ({ release: playedToRelease(album), rank: i + 1, plays: album.plays, note: playedText(album.plays) }));
+  }
+  const place = by === 'critics' ? `in the ${year} critics poll` : `of your ${year} albums`;
+  const line = release => {
+    const one = ranked.find(item => item.release.id === release.id);
+    return one ? `No. ${one.rank} ${place}. ${one.note}`.trim() : '';
+  };
+  return { year, years: yearsOffered(today()), by, list, poll: critics?.poll, ready: Boolean(critics), played, problem, ranked, line };
+}
 
 // --- The turntable ---
 

@@ -84,6 +84,30 @@ a:hover { color: var(--red); }
 .cover.single .picture { position: absolute; left: 0; top: 0; width: 84px; box-shadow: none; }
 .vinyl { position: absolute; left: 26px; top: 4px; width: 76px; height: 76px; border-radius: 50%; background: repeating-radial-gradient(circle, #161616 0 2px, #262626 2px 4px); }
 
+.pills { margin-top: 12px; gap: 8px; }
+.pill:disabled { opacity: .5; cursor: default; }
+.rack.wide { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 20px 18px; }
+.rack .cover.small { width: 100%; }
+
+/* --- Best of past years --- */
+.sign.big { font-size: 34px; margin-bottom: 8px; }
+.best { display: flex; flex-wrap: wrap; gap: 32px 40px; align-items: flex-start; }
+.number-one { flex: 1 1 360px; min-width: 0; }
+.number-one .cover { width: calc(100% - 36px); margin: 14px 18px 0; }
+.number-one .sticker { right: -14px; top: -14px; width: 96px; height: 96px; border-radius: 50%; font-size: 54px; }
+.number-one .caption { padding: 14px 18px 0; font-size: 16px; }
+.number-one strong { font-size: 26px; line-height: 1.15; font-weight: 800; }
+.number-one .by { font-size: 19px; }
+.ranked { flex: 1.5 1 460px; min-width: 0; padding: 8px 20px; background: var(--yellow); }
+.ranked-row { display: flex; align-items: center; gap: 16px; width: 100%; padding: 9px 0; border: 0; border-top: 1px solid #cf9f12; background: none; text-align: left; }
+.ranked-row:first-child { border-top: 0; }
+.ranked-row:hover strong { text-decoration: underline; }
+.ranked-row .picture { flex: none; width: 62px; box-shadow: 0 3px 6px rgba(0, 0, 0, .28); }
+.place-number { flex: none; width: 52px; text-align: center; font: 400 36px/1 var(--sign); }
+.names { flex: 1 1 0; min-width: 0; line-height: 1.3; overflow-wrap: anywhere; }
+.names strong { display: block; }
+.plays { flex: none; width: 96px; text-align: right; font-size: 14px; font-weight: 600; }
+
 /* --- The turntable --- */
 .listening { min-height: 100vh; background: var(--cobalt); color: #fff; display: flex; flex-direction: column; }
 .listening .top { align-items: center; }

@@ -18,6 +18,12 @@ test('names match without guests, marks or capitals, and the best copy counts', 
   const scores = scoreByName(album, [{ name: 'TYRANTS', score: 5 }, { name: 'My shot', score: 0 }, { name: 'My Shot', score: 74 }, { name: 'Stay Alive', score: 0 }]);
   assert.deepEqual([...scores], [['1', 5], ['3', 74]]);
 });
+test('a song spelled differently matches by its place, only if it is as long', () => {
+  const album = [{ id: '1', name: 'Same', seconds: 100 }, { id: '2', name: 'Pt. 2', seconds: 200 }, { id: '3', name: 'Other', seconds: 50 }];
+  const counted = [{ name: 'Same', score: 5, seconds: 100 }, { name: 'Part Two', score: 6, seconds: 202 }, { name: 'Else', score: 7, seconds: 90 }];
+  assert.deepEqual([...scoreByName(album, counted)], [['1', 5], ['2', 6]]);
+  assert.deepEqual([...scoreByName(album, counted.slice(0, 2))], [['1', 5]]);
+});
 test('the song Apple lists first scores highest', () => {
   const scores = scoreByPlace(songs('A', 'B', 'C'), ['Other', 'C', 'A (feat. X)', 'C']);
   assert.ok(scores.get('3') > scores.get('1'));

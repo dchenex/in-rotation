@@ -4,9 +4,11 @@ import { createChecker } from './check.js';
 import { GENRES, mergeCharts } from './rules/charts.js';
 import { myRanking, playedToRelease, playsFor, yearsOffered } from './rules/past-years.js';
 import { canCompare, scoreByName, scoreByPlace } from './rules/songs.js';
+import { bestMatches } from './rules/releases.js';
 import { count, localDate, normalize, threeMonths } from './rules/text.js';
 import { VISIT_GAP_MS } from './rules/visits.js';
 import { createApple } from './services/apple.js';
+import { createDeezer } from './services/deezer.js';
 import { createPlayer } from './services/player.js';
 import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
@@ -14,6 +16,7 @@ import { renderAllReleases } from './ui/all-releases.js';
 import { renderBestOf } from './ui/best-of.js';
 import { renderComing } from './ui/coming.js';
 import { focusKey, replaceContent } from './ui/dom.js';
+import { renderSearch } from './ui/search.js';
 import { renderSetup } from './ui/setup.js';
 import { renderTurntable, updateTurntable } from './ui/turntable.js';
 import { renderWall } from './ui/wall.js';
@@ -28,12 +31,13 @@ const store = createStore(storage);
 const statsfm = createStatsfm();
 const appleTimes = store.cache('apple', 60 * 1000);
 const apple = createApple({ recent: { get: () => appleTimes.get('times'), set: times => appleTimes.set('times', times) } });
+const deezer = createDeezer();
 const audio = new Audio();
 window.inRotationAudio = audio; // handy in the browser's console, and for the smoke tests
 const player = createPlayer(audio);
 const checker = createChecker({ statsfm, apple, store, onUpdate: onCheck });
 
-const popularityCache = store.cache('popularity', DAY);
+const popularityCache = store.cache('song-popularity', DAY);
 const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
@@ -52,6 +56,7 @@ const state = {
   charts: { lists: new Map(), loading: false, missing: [] },
   genre: null,        // null means every genre
   best: { year: null, by: 'critics', critics: null, covers: null, played: null, problem: null },
+  search: { text: '', status: 'short', releases: [], from: 'apple', back: 'mine' }, // `back` is the tab to return to
   undo: null,         // the artist just hidden, while the Undo message shows
   place: null,        // where you were before the turntable: { top, key }
 };
@@ -65,7 +70,8 @@ function draw() {
   if (state.screen === 'setup') { replaceContent(root, renderSetup(state.setup, setupActions)); return; }
   if (state.screen === 'turntable') return; // it draws itself, so the record keeps spinning
   if (!state.check) return;
-  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo, sort: store.settings.sort };
+  const shared = { tab: state.tab, tabs: TABS, today: today(), more: state.more, undo: state.undo, sort: store.settings.sort, search: state.search };
+  if (state.tab === 'search') { replaceContent(root, renderSearch(shared, shopActions)); return; }
   if (state.tab === 'all') { replaceContent(root, renderAllReleases({ ...shared, ...chartView() }, shopActions)); return; }
   if (state.tab === 'best') { replaceContent(root, renderBestOf({ ...shared, ...bestView() }, shopActions)); return; }
   const artists = person().get('artists', null)?.list ?? [];
@@ -110,6 +116,7 @@ function onCheck(check) {
     if (!check.total && check.status !== 'done') return;
     if (setup.name.toLowerCase() !== store.settings.username.toLowerCase()) {
       clearUndo();
+      clearSearch();
       Object.assign(state, { more: {}, specialOpen: false, tab: 'mine' });
       state.best.played = null;
     }
@@ -133,12 +140,15 @@ document.addEventListener('click', stillHere);
 
 const shopActions = {
   openTab(tab) {
+    clearSearch();
     state.tab = tab;
     draw();
     window.scrollTo(0, 0);
     if (tab === 'all') loadCharts();
     if (tab === 'best') loadBest();
   },
+  search,
+  searchAgain() { runSearch(); },
   pickGenre(id) { state.genre = id; draw(); },
   loadCharts,
   pickYear(year) { state.best.year = year; draw(); },
@@ -168,6 +178,74 @@ const shopActions = {
     draw();
   },
 };
+
+// --- The search box ---
+
+const TYPING_MS = 450; // wait for a pause, so half a word isn't looked up
+const found = new Map(); // what this page has already looked up
+let typingTimer = null;
+
+function clearSearch() {
+  clearTimeout(typingTimer);
+  state.search.text = '';
+  const box = root.querySelector('[data-key=search]');
+  if (box) box.value = ''; // drawing the page again keeps what's in the box
+}
+
+/** Hears every letter. `now` means Enter was pressed. An empty box goes back to the tab you were on. */
+function search(text, now = false) {
+  clearTimeout(typingTimer);
+  if (!text.trim()) {
+    state.search.text = '';
+    if (state.tab === 'search') state.tab = state.search.back;
+    draw();
+    return;
+  }
+  if (state.tab !== 'search') {
+    state.search.back = state.tab;
+    state.tab = 'search';
+    window.scrollTo(0, 0);
+  }
+  const short = text.trim().length < 2;
+  Object.assign(state.search, { text, status: short ? 'short' : 'loading' });
+  draw();
+  if (short) return;
+  if (now) runSearch(); else typingTimer = setTimeout(runSearch, TYPING_MS);
+}
+
+/**
+ * Asks Apple, whose albums have clips. Apple often refuses a search, or misses a new album. If nothing it gives
+ * holds every word, Deezer is asked too, and the turntable then looks for Apple's copy of the album you pick.
+ */
+async function findAlbums(words) {
+  const ask = async (service, from) => {
+    try { return { ...bestMatches(words, await service.searchAlbums(words)), from }; } catch { return null; }
+  };
+  const first = await ask(apple, 'apple');
+  if (first?.exact) return first;
+  const second = await ask(deezer, 'deezer');
+  if (second?.exact) return second;
+  // Perhaps a spelling mistake, so close matches will do.
+  const answer = [first, second].find(one => one?.releases.length) ?? first ?? second;
+  if (!answer) throw new Error('neither answered');
+  return answer;
+}
+
+async function runSearch() {
+  const { text } = state.search;
+  const words = text.trim().toLowerCase();
+  state.search.status = 'loading';
+  if (state.tab === 'search') draw();
+  let news;
+  try {
+    const { releases, from } = found.get(words) ?? await findAlbums(words);
+    found.set(words, { releases, from });
+    news = { releases, from, status: 'ready' };
+  } catch { news = { status: 'failed' }; }
+  if (state.search.text !== text) return; // something newer is in the box
+  Object.assign(state.search, news);
+  if (state.tab === 'search') draw();
+}
 
 // --- Undoing "Not my artist" ---
 
@@ -377,7 +455,9 @@ function loadSongs() {
   return forOpenAlbum(
     async () => {
       // An id can be missing or out of date, so fall back to looking for the names.
-      const album = /^\d+$/.test(release.id) ? await apple.album(release.id) : null;
+      const barcode = release.id.startsWith('deezer-') ? await deezer.barcode(release.id).catch(() => null) : null;
+      const known = barcode ? await apple.findBarcode(barcode, release.title) : release.id;
+      const album = /^\d+$/.test(known ?? '') ? await apple.album(known) : null;
       if (album) return album;
       const mine = (person().get('artists', null)?.list ?? []).find(artist => normalize(artist.name) === normalize(release.artistName));
       const id = await apple.findAlbum(release.artistName, release.title, mine?.appleIds, release.id);
@@ -396,23 +476,32 @@ function loadSongs() {
 }
 
 /**
- * Finds how popular each song is. stats.fm has Spotify's scores, but for few new albums,
- * so those go by Apple's list of the artist's songs instead. Gives { from, scores }.
+ * Finds how popular each song is. stats.fm has Spotify's scores, but not for every song on new albums.
+ * Then Deezer's count for the whole album is used instead, so the bars on one album always compare.
+ * On its first day an album has neither, and goes by Apple's list of the artist's songs. Gives { from, scores }.
  */
 async function findPopularity({ release, artistId, songs }) {
   const saved = popularityCache.get(release.id);
   if (saved) return { from: saved.from, scores: new Map(saved.scores) };
   let from = 'statsfm', problem = null, scores = new Map();
   try { scores = scoreByName(songs, await statsfm.songPopularity(release)); } catch (error) { problem = error; }
+  if (scores.size < songs.length) {
+    try {
+      const counted = scoreByName(songs, await deezer.songPopularity(release));
+      if (counted.size > scores.size) { from = 'deezer'; scores = counted; }
+    } catch (error) { problem = error; }
+  }
   if (!canCompare(songs, scores) && artistId) {
     from = 'apple';
     scores = scoreByPlace(songs, await apple.artistSongs(artistId));
   }
+  // A source that didn't answer may do better next time, so what's here isn't kept for the day.
+  const partial = problem && scores.size < songs.length;
   if (!canCompare(songs, scores)) {
-    if (problem) throw problem; // stats.fm might have known
+    if (problem) throw problem; // one of them might have known
     from = 'none';
   }
-  popularityCache.set(release.id, { from, scores: [...scores] });
+  if (!partial) popularityCache.set(release.id, { from, scores: [...scores] });
   return { from, scores };
 }
 

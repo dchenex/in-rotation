@@ -23,7 +23,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 | `js/app.js` | Holds state, connects services to screens |
 | `js/check.js` | Runs one full release check |
 | `js/rules/` | Pure rules, with no network or page: names and dates, release types, visits, charts, past years, song popularity, where songs sit on a record |
-| `js/services/` | One outside source each: stats.fm, Apple, browser storage, the clip player |
+| `js/services/` | One outside source each: stats.fm, Apple, Deezer, browser storage, the clip player |
 | `js/links.js` | AOTY and Spotify links, and the AOTY window |
 | `js/ui/` | One screen each, plus `dom.js`, which builds elements safely, and `parts.js` and `months.js`, which the screens share |
 | `data/critics.json` | Critics' top 10s |
@@ -37,7 +37,9 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - The port stays 4173, because the browser ties saved data to it.
 - All stats.fm code lives in `js/services/statsfm.js`. It has no official interface and may change.
 - Never fetch AOTY from code. Only open its pages in a window.
-- No keys or paid services. Last.fm needs a paid plan for a key, so song popularity comes from stats.fm, then Apple.
+- No keys or paid services. Last.fm needs a paid plan for a key, so song popularity comes from stats.fm. If Spotify is missing a score for any song on an album, the whole album uses Deezer, so its bars compare. Apple's order only gives stars, when neither has numbers. Never draw a bar from a guess.
+- Deezer doesn't allow plain requests from other pages, only its script answers (JSONP). They run in a hidden sandboxed frame in `js/services/deezer.js`. Never load Deezer's script into the page itself.
+- The search box looks through Apple's whole catalog. Apple often refuses searches, so Deezer is the backup, and the album is matched to Apple's copy by barcode.
 - Songs stay in album order, all showing. Popularity only adds bars and stars.
 - Critics' lists are copied by hand from a named source that was read and checked. Never fill a gap from memory.
 - My artists, Coming up and All new releases put releases under a hanging sign for each month (`js/ui/months.js`). My artists and All new releases hold three months: this one and the two before. What's new since the last visit stays on top, under New arrivals.

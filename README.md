@@ -43,9 +43,15 @@ top one on a short release. There's nothing to sign up for.
 
 - **Bars** are Spotify's popularity score, from 0 to 100, as stats.fm has it. It's a score for how much
   a song is played compared with others, not a number of plays. Spotify doesn't share play counts.
-- **New albums** mostly have no score yet, so their stars come from the order in which Apple lists
-  the artist's songs. Apple doesn't say how it picks that order, so treat those as a good guess.
-- If neither knows enough of the songs, the page says so and shows no stars.
+- **New albums** often have songs with no Spotify score yet. Then the whole album uses Deezer's instead, so
+  every bar on the page compares. Deezer is another streaming service. The line above the songs says which one you see.
+- **In its first day or so** an album may have no numbers anywhere, so there are no bars. If Apple lists enough of the
+  songs, stars go by its order. Apple doesn't say how it picks that order, so treat those as a good guess.
+
+## Search
+
+The box at the top finds any album, not only new ones. It looks in Apple's catalog, and if Apple refuses or
+misses it, in Deezer's. Clear the box, or pick a tab, to go back.
 
 ## Good to know
 
@@ -68,7 +74,7 @@ Each file does one job and starts with a short note saying what that is.
 | `js/app.js` | The middle of it all: keeps track of what's on screen, and connects the parts below |
 | `js/check.js` | Runs a release check from start to finish |
 | `js/rules/` | Decisions, such as "is this a reissue?" or "is this new?" No internet, no page, so they are easy to test |
-| `js/services/` | Talking to the outside: stats.fm, Apple, the clip player and the browser's storage |
+| `js/services/` | Talking to the outside: stats.fm, Apple, Deezer, the clip player and the browser's storage |
 | `js/ui/` | Drawing each screen |
 | `data/critics.json` | The critics' top 10s |
 | `tests/` | Checks that everything still works |

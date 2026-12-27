@@ -80,6 +80,14 @@ export function createApple({
     return lists;
   }
 
+  /** Rewrites a chart entry with the names Apple's catalog uses. */
+  const chartRow = entry => ({
+    collectionId: entry.id.attributes['im:id'], collectionName: entry['im:name'].label, artistName: entry['im:artist'].label,
+    releaseDate: entry['im:releaseDate']?.label, trackCount: Number(entry['im:itemCount']?.label ?? 0),
+    primaryGenreName: entry.category?.attributes.label, copyright: entry.rights?.label, collectionViewUrl: entry.id.label,
+    artworkUrl100: [entry['im:image'] ?? []].flat().at(-1)?.label.replace(/\/\d+x\d+bb/, '/100x100bb'),
+  });
+
   const recentAlbums = (ids, limit) => ask('lookup', { id: ids.join(','), entity: 'album', limit, sort: 'recent' });
 
   return {
@@ -130,6 +138,22 @@ export function createApple({
       const same = (a, b) => normalize(cleanTitle(a)) === normalize(cleanTitle(b));
       const match = rows.find(row => same(row.artistName ?? '', artistName) && same(row.collectionName ?? '', title));
       return match ? String(match.collectionId) : null;
+    },
+
+    /** One of Apple's charts of popular albums. No genre means the overall chart. */
+    async chart(genreId) {
+      // Charts come from a different address without the 20-a-minute limit, so they skip the queue.
+      const url = `${BASE}us/rss/topalbums/limit=200/${genreId === null ? '' : `genre=${genreId}/`}explicit=true/json`;
+      for (let tries = 0; ; tries++) {
+        try {
+          const entry = (await fetchJson(url)).feed?.entry ?? [];
+          // With a single album Apple sends it bare, not in a list.
+          return [entry].flat().map(chartRow).map(row => toRelease(row, null));
+        } catch {
+          if (tries >= RETRY_AFTER.length) throw new AppleError("Apple's chart didn't answer");
+          await sleep(RETRY_AFTER[tries]);
+        }
+      }
     },
   };
 }

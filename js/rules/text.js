@@ -22,3 +22,21 @@ export function normalize(text) {
   // Titles made only of symbols, such as "÷", would vanish, so keep those as they are.
   return plain || text.toLowerCase().trim();
 }
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-26" becomes "Dec 26". */
+export function shortDate(date) {
+  const [, month, day] = date.split('-').map(Number);
+  return month ? `${MONTHS[month - 1]} ${day}` : '';
+}
+
+/** "2026-12-26" becomes "Dec 26, 2026". */
+export function longDate(date) {
+  return date ? `${shortDate(date)}, ${date.slice(0, 4)}` : '';
+}
+
+/** "1 single", "2 singles", "1,470 times". */
+export function count(n, one, many = `${one}s`) {
+  return `${n.toLocaleString('en-US')} ${n === 1 ? one : many}`;
+}

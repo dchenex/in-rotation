@@ -9,6 +9,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 ## Commands
 
 - `npm start` opens the app at http://localhost:4173
+- `npm run build` copies the page's files to `dist/`, which is what Render publishes
 - `npm test` checks the rules and the service readers, without the network
 - `npm run smoke` clicks through the app in a real browser, with saved answers. Needs Playwright.
 
@@ -17,6 +18,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 | File | Job |
 | --- | --- |
 | `server.js` | Serves the folder at port 4173 |
+| `render.yaml` | Hosts `dist/` on Render as a static site, from `main` |
 | `index.html`, `css/styles.css` | The empty page, and all styling |
 | `js/app.js` | Holds state, connects services to screens |
 | `js/check.js` | Runs one full release check |
@@ -30,6 +32,8 @@ Daniel is learning app development. Explain the structure in plain words as you 
 ## Rules to keep
 
 - No framework, no build step, no runtime dependencies.
+- The online copy is public files with no server, so nothing secret or personal goes in `index.html`, `css/`, `js/` or `data/`.
+- A new top-level file or folder the page needs must be added to the `build` script.
 - The port stays 4173, because the browser ties saved data to it.
 - All stats.fm code lives in `js/services/statsfm.js`. It has no official interface and may change.
 - Never fetch AOTY from code. Only open its pages in a window.

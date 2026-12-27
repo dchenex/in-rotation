@@ -5,7 +5,7 @@ Two more tabs show popular new albums from anyone, and the best albums of past y
 album to put it on the turntable, hear its songs, and open it in Spotify, Apple Music or
 Album of the Year (AOTY).
 
-This is a beta for one person, on one computer, in a desktop browser.
+This is a beta for one person, in a desktop browser. It runs on your computer, or online on Render.
 
 ## Open it
 
@@ -19,6 +19,22 @@ To stop it, press Control and C in the terminal. There is nothing else to instal
 
 The first albums show in about 10 seconds. All 1,000 artists take about a minute, plus two more
 minutes the first time to find the few that stats.fm has no Apple ID for.
+
+## Put it online
+
+[Render](https://render.com) can host it as a free static site, which means it hands out the page's
+files and nothing else. `render.yaml` holds the settings.
+
+1. Open <https://render.com/deploy?repo=https://github.com/dchenex/in-rotation> and sign in.
+   The repo is private, so Render asks for access to it on GitHub.
+2. Approve the site it lists, `in-rotation`. Render shows the web address when it's done.
+
+After that, every change merged to `main` goes online by itself.
+
+- **Anyone with the address can open it.** They see the empty first screen, not your username, key
+  or albums, because those are saved only in your browser.
+- **The online copy starts fresh.** Browsers keep each address's data apart, so type your username
+  and Last.fm key again there. Hidden artists and "new" marks don't carry over from your computer.
 
 ## See the most popular songs first
 
@@ -44,7 +60,8 @@ Each file does one job and starts with a short note saying what that is.
 
 | Folder or file | What it does |
 | --- | --- |
-| `server.js` | Hands the files to your browser |
+| `server.js` | Hands the files to your browser, on your own computer |
+| `render.yaml` | Tells Render how to put the page online |
 | `index.html`, `css/` | The empty page, and how everything looks |
 | `js/app.js` | The middle of it all: keeps track of what's on screen, and connects the parts below |
 | `js/check.js` | Runs a release check from start to finish |

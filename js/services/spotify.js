@@ -5,7 +5,7 @@ import { matchTracks } from '../rules/songs.js';
 import { normalize } from '../rules/text.js';
 
 // Names this app to Spotify. It isn't a secret: Spotify shows it in the address of its sign-in page.
-export const CLIENT_ID = '';
+export const CLIENT_ID = '189a4fdad4ce485bb2d5180ae2571171';
 
 const ACCOUNTS = 'https://accounts.spotify.com/';
 const API = 'https://api.spotify.com/v1/';

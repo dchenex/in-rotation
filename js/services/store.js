@@ -51,6 +51,10 @@ export function createStore(storage) {
         set: (name, value) => write(base + name, value),
       };
     },
+    /** One thing kept for everyone who uses this browser, such as the Spotify sign-in. */
+    keep(name) {
+      return { get: () => read(PREFIX + name, null), set: value => write(PREFIX + name, value) };
+    },
     cache(name, maxAgeMs) {
       return {
         get(key) {

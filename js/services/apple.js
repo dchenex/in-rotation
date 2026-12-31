@@ -173,7 +173,7 @@ export function createApple({
       const songs = rows.filter(row => row.kind === 'song').map(row => ({
         id: String(row.trackId), name: row.trackName ?? '', artistName: row.artistName ?? '',
         number: row.trackNumber ?? 0, disc: row.discNumber ?? 1,
-        seconds: Math.round((row.trackTimeMillis ?? 0) / 1000), previewUrl: row.previewUrl ?? null,
+        seconds: Math.round((row.trackTimeMillis ?? 0) / 1000),
       }));
       const artistId = album.artistId ?? rows.find(row => row.kind === 'song')?.artistId;
       return { release: toRelease(album, null), artistId: artistId ? String(artistId) : null, songs: songs.sort((a, b) => a.disc - b.disc || a.number - b.number) };

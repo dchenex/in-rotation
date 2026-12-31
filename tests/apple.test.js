@@ -82,14 +82,14 @@ test('the check leaves room for an album you open', async () => {
   assert.equal(clock.t, before);
   await Promise.all(all);
 });
-test('songs are sorted by disc then number, with clips', async () => {
-  const song = (id, disc, n, over = {}) => ({ wrapperType: 'track', kind: 'song', trackId: id, trackName: `S${id}`, artistId: 4, artistName: 'A', discNumber: disc, trackNumber: n, trackTimeMillis: 174499, previewUrl: 'https://p', ...over });
-  const { api } = setup(() => json({ results: [album(7, '2026-12-01'), song(3, 2, 1), song(2, 1, 2, { previewUrl: undefined }), song(1, 1, 1), { wrapperType: 'track', kind: 'music-video', trackId: 9 }] }));
+test('songs are sorted by disc then number', async () => {
+  const song = (id, disc, n, over = {}) => ({ wrapperType: 'track', kind: 'song', trackId: id, trackName: `S${id}`, artistId: 4, artistName: 'A', discNumber: disc, trackNumber: n, trackTimeMillis: 174499, ...over });
+  const { api } = setup(() => json({ results: [album(7, '2026-12-01'), song(3, 2, 1), song(2, 1, 2), song(1, 1, 1), { wrapperType: 'track', kind: 'music-video', trackId: 9 }] }));
   const got = await api.album('7');
   assert.equal(got.release.id, '7');
   assert.equal(got.artistId, '4');
   assert.deepEqual(got.songs.map(s => s.id), ['1', '2', '3']);
-  assert.deepEqual(got.songs[1], { id: '2', name: 'S2', artistName: 'A', number: 2, disc: 1, seconds: 174, previewUrl: null });
+  assert.deepEqual(got.songs[1], { id: '2', name: 'S2', artistName: 'A', number: 2, disc: 1, seconds: 174 });
   const real = setup(() => json(saved('apple-songs.json')));
   const dream = await real.api.album('6806315557');
   assert.deepEqual([dream.songs.length, dream.songs[0].name], [12, 'Penelope']);

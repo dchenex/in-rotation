@@ -33,3 +33,23 @@ export function favorites(songs, scores) {
   const best = songs.filter(song => scores.has(song.id)).sort((a, b) => scores.get(b.id) - scores.get(a.id));
   return new Set(best.slice(0, songs.length < 6 ? 1 : 3).map(song => song.id));
 }
+
+/**
+ * Finds each song among Spotify's `tracks`, a list of { uri, name, seconds, disc, number }. Gives a list of [song id, uri].
+ * The same name in the same place is best, then the same name anywhere, then the same place if it's as long.
+ */
+export function matchTracks(songs, tracks) {
+  const left = new Set(tracks), found = new Map();
+  const near = (song, track) => Math.abs(song.seconds - track.seconds) <= 3;
+  const sameName = (song, track) => plain(song.name) === plain(track.name);
+  const samePlace = (song, track) => (song.disc ?? 1) === track.disc && song.number === track.number;
+  const rules = [(song, track) => sameName(song, track) && samePlace(song, track), sameName, (song, track) => samePlace(song, track) && near(song, track)];
+  for (const fits of rules) {
+    for (const song of songs) {
+      if (found.has(song.id)) continue;
+      const track = [...left].find(one => fits(song, one));
+      if (track) { found.set(song.id, track.uri); left.delete(track); }
+    }
+  }
+  return songs.filter(song => found.has(song.id)).map(song => [song.id, found.get(song.id)]);
+}

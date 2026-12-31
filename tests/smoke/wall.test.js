@@ -165,7 +165,9 @@ check('lists artists Apple does not have', world({ artists: [{ id: 1, name: 'Art
 check('long titles stop at two lines, with the whole title on hover', world({ artists: [{ id: 1, name: 'A', plays: 5, albums: [album(1, 'A Very Long Title '.repeat(12).trim())] }] }), async (page, w, app) => {
   await app.done();
   const title = page.locator('.caption strong');
-  assert.ok((await title.boundingBox()).height < 42);
+  // Measured in one step, because the page redraws when the charts land.
+  const tall = await page.evaluate(() => document.querySelector('.caption strong').getBoundingClientRect().height);
+  assert.ok(tall > 0 && tall < 42);
   assert.match(await title.getAttribute('title'), /^A Very Long Title.*Title$/);
 });
 check('starts with charting albums and the best known artists, can go newest first, and remembers the pick', world({ artists: [

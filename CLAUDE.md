@@ -1,7 +1,7 @@
 # In Rotation
 
 A web page that shows Daniel new releases from the 1,000 artists they've played most, popular new
-albums from anyone, and the best albums of each year since 2015, with song clips on a turntable. It is for
+albums from anyone, and the best albums of each year since 2015. Songs on the turntable play in Daniel's own Spotify app. It is for
 Daniel alone for now. The approved design is in `docs/superpowers/specs/`.
 
 Daniel is learning app development. Explain the structure in plain words as you build.
@@ -23,7 +23,7 @@ Daniel is learning app development. Explain the structure in plain words as you 
 | `js/app.js` | Holds state, connects services to screens |
 | `js/check.js` | Runs one full release check |
 | `js/rules/` | Pure rules, with no network or page: names and dates, release types, visits, charts, past years, song popularity, where songs sit on a record |
-| `js/services/` | One outside source each: stats.fm, Apple, Deezer, browser storage, the clip player |
+| `js/services/` | One outside source each: stats.fm, Apple, Deezer, Spotify, browser storage, and the player that steers Spotify |
 | `js/links.js` | AOTY and Spotify links, and the AOTY window |
 | `js/ui/` | One screen each, plus `dom.js`, which builds elements safely, and `parts.js` and `months.js`, which the screens share |
 | `data/critics.json` | Critics' top 10s |
@@ -46,11 +46,14 @@ Daniel is learning app development. Explain the structure in plain words as you 
 - Albums stand on the walnut shelves. Singles and EPs are small 45s with title cards.
 - My artists and All new releases open most popular first, with a Newest choice that the page remembers. On both, albums go by Apple's chart order. Releases that aren't on a chart follow, by the artist's Spotify popularity, from stats.fm. Releases that aren't out yet have their own tab, Coming up, which goes soonest first.
 - The turntable (`js/ui/deck.js`) is modeled on a real player, a yellow Pro-Ject Debut EVO 2, at its real proportions. Lengths are millimeters on the real one. The needle lands where the playing song sits on the record.
-- Clips are streamed from Apple. Never download, save or cache audio.
-- Show an iTunes badge linking to the album, and "provided courtesy of iTunes", beside clips.
+- All songs play through Spotify, so they count toward Daniel's listening. No Apple clips, and no other source of sound.
+- The page is a remote for Daniel's own Spotify app (`js/services/player.js`). Don't switch to Spotify's in-page player (Web Playback SDK) without checking that its songs reach the listening history. A developer reported that they don't.
+- Spotify sign-in uses PKCE, with no client secret. The Client ID in `js/services/spotify.js` is public. The sign-in is saved only in the browser, and lasts six months at most.
+- Spotify refuses `localhost` as a return address, so sign-in comes back to `127.0.0.1:4173` and the page passes it on to `localhost`.
+- Only start music where Spotify is already on, or on the kind of device in use. Never on a TV nobody picked.
 - Text from outside goes on the page with `textContent`, never `innerHTML`.
 - Dates are `YYYY-MM-DD` strings. Take the first 10 characters of Apple's dates; never pass them through `Date`.
-- Apple allows about 20 lookups a minute. The queue in `js/services/apple.js` keeps to 18. What's on screen goes before the release check, newest first, and leaving an album drops its requests. If Apple takes over three seconds, the album shows Deezer's songs and bars until the clips arrive.
+- Apple allows about 20 lookups a minute. The queue in `js/services/apple.js` keeps to 18. What's on screen goes before the release check, newest first, and leaving an album drops its requests. If Apple takes over three seconds, the album shows Deezer's songs and bars until Apple answers.
 - Any message about something still loading ends in `dots()` from `js/ui/parts.js`.
 - An Apple album belongs to the artist row it follows in the answer, not to its own `artistName`.
 - Every file starts with a short plain-words comment saying what it does and who uses it.

@@ -10,6 +10,7 @@ import { VISIT_GAP_MS } from './rules/visits.js';
 import { createApple } from './services/apple.js';
 import { createDeezer } from './services/deezer.js';
 import { createPlayer } from './services/player.js';
+import { createSpotify } from './services/spotify.js';
 import { createStatsfm } from './services/statsfm.js';
 import { createStore } from './services/store.js';
 import { renderAllReleases } from './ui/all-releases.js';
@@ -32,13 +33,13 @@ const statsfm = createStatsfm();
 const appleTimes = store.cache('apple', 60 * 1000);
 const apple = createApple({ recent: { get: () => appleTimes.get('times'), set: times => appleTimes.set('times', times) } });
 const deezer = createDeezer();
-const audio = new Audio();
-window.inRotationAudio = audio; // handy in the browser's console, and for the smoke tests
-const player = createPlayer(audio);
+const spotify = createSpotify({ saved: store.keep('spotify'), place: window.location, go: address => window.location.assign(address) });
+const player = createPlayer({ spotify, onPhone: /Android|iPhone|iPad/.test(navigator.userAgent) });
 const checker = createChecker({ statsfm, apple, store, onUpdate: onCheck });
 
 const popularityCache = store.cache('song-popularity', DAY);
-const albumCache = store.cache('album-songs', DAY); // names, lengths and links to clips, never the clips
+const albumCache = store.cache('album-songs', DAY); // names and lengths
+const spotifyCache = store.cache('spotify-albums', DAY); // which Spotify song is which
 const chartCache = store.cache('charts', DAY);
 const playedCache = store.cache('played-albums', DAY);
 const criticCache = store.cache('critics', 30 * DAY); // finished years don't change
@@ -58,6 +59,7 @@ const state = {
   genre: null,        // null means every genre
   best: { year: null, by: 'critics', critics: null, covers: null, played: null, problem: null },
   search: { text: '', status: 'short', releases: [], from: 'apple', back: 'mine' }, // `back` is the tab to return to
+  spotifyFailed: false, // whether signing in to Spotify just went wrong
   undo: null,         // the artist just hidden, while the Undo message shows
   place: null,        // where you were before the turntable: { top, key }
 };
@@ -215,7 +217,7 @@ function search(text, now = false) {
 }
 
 /**
- * Asks Apple, whose albums have clips. Apple often refuses a search, or misses a new album. If nothing it gives
+ * Asks Apple, whose catalog has the songs. Apple often refuses a search, or misses a new album. If nothing it gives
  * holds every word, Deezer is asked too, and the turntable then looks for Apple's copy of the album you pick.
  */
 async function findAlbums(words) {
@@ -422,7 +424,8 @@ export function openAlbum(release, shelf, line) {
     release, fullShelf: shelf, shelf: shelf.slice(from, from + STRIP),
     line: typeof line === 'function' ? line(release) : line ?? playsLine(release), lineFor: line,
     load: 'loading', wait: null, popularity: 'none', scores: new Map(),
-    leaving: false, playing: null, clipFailed: false,
+    leaving: false, playing: null, device: '', secret: false, problem: null,
+    spotify: { status: 'waiting', album: null, uris: new Map() }, signInFailed: state.spotifyFailed,
     // Charts match your artists by name alone, so hiding from there could hide the wrong one.
     canHide: ['mine', 'coming'].includes(state.tab) && Boolean(release.artistKey), songs: [],
     appleUrl: release.appleUrl, copyright: release.copyright, today: today(),
@@ -473,7 +476,7 @@ async function whileSlow(open) {
   if (!waiting()) return;
   updateOpen({ wait: apple.wait() });
   if (!open.songs.length) deezer.songPopularity(open.release).then(list => {
-    const songs = list.map(({ name, seconds }, i) => ({ id: `early-${i}`, name, seconds, previewUrl: null }));
+    const songs = list.map(({ name, seconds }, i) => ({ id: `early-${i}`, name, seconds }));
     if (waiting()) updateOpen({ songs, scores: scoreByName(songs, list), popularity: 'deezer' });
   }).catch(() => {}); // Apple may still answer
   while (waiting()) {
@@ -491,7 +494,7 @@ function loadSongs() {
       const saved = albumCache.get(release.id);
       if (saved) return saved;
       const album = await findSongs(release);
-      if (album?.songs.length && release.date <= today()) albumCache.set(release.id, album); // before it's out, more clips may come
+      if (album?.songs.length && release.date <= today()) albumCache.set(release.id, album); // before it's out, more songs may come
       return album;
     },
     album => {
@@ -500,6 +503,7 @@ function loadSongs() {
         load: 'ready', songs, popularity: 'none', scores: new Map(),
         appleUrl: album?.release.appleUrl || release.appleUrl, copyright: album?.release.copyright || release.copyright,
       });
+      if (songs.length) loadSpotify(release, songs);
       if (songs.length > 1) loadPopularity(album);
     },
     () => updateOpen({ load: 'failed' }),
@@ -545,7 +549,30 @@ function loadPopularity(album) {
   );
 }
 
-player.onChange(({ songId, failed }) => { if (state.open) updateOpen({ playing: songId, clipFailed: failed }); });
+/** Finds the album on Spotify, so its songs can play. */
+function loadSpotify(release, songs) {
+  const say = (status, found) => updateOpen({ spotify: { status, album: found?.album ?? null, uris: new Map(found?.uris) } });
+  if (!spotify.ready()) return say('setup');
+  if (!spotify.connected()) return say('off');
+  say('finding');
+  return forOpenAlbum(
+    async () => {
+      const saved = spotifyCache.get(release.id);
+      if (saved) return saved;
+      const found = await spotify.findAlbum(release, songs);
+      if (found?.uris.length === songs.length) spotifyCache.set(release.id, found); // Spotify may add the rest later
+      return found;
+    },
+    found => say(found ? 'ready' : 'missing', found),
+    error => say(['off', 'refused'].includes(error.reason) ? error.reason : 'failed'),
+  );
+}
+
+player.onChange(({ songId, device, secret, problem }) => {
+  if (!state.open) return;
+  updateOpen({ playing: songId, device, secret, problem });
+  if (problem === 'off') loadSpotify(state.open.release, state.open.songs); // the sign-in ran out, so offer it again
+});
 
 /** Back through the browser's history, once: a second click must not leave the app. */
 function leave() {
@@ -557,7 +584,9 @@ function leave() {
 const tableActions = {
   back: leave,
   open: release => openAlbum(release, state.open.fullShelf, state.open.lineFor),
-  play: song => player.toggle(song),
+  play: song => player.toggle(song, { ...state.open.spotify, songs: state.open.songs }),
+  connect: () => spotify.connect(),
+  findAgain: () => loadSpotify(state.open.release, state.open.songs),
   loadAgain: () => loadSongs(),
   hideArtist() {
     const { artistKey, artistName } = state.open.release;
@@ -588,7 +617,10 @@ window.addEventListener('popstate', () => {
 // --- Start ---
 
 history.scrollRestoration = 'manual';
-history.replaceState(null, '');
+// Coming back from Spotify's sign-in, the address holds a one-time code. Use it, then clear it away.
+const signIn = await spotify.finishConnecting();
+state.spotifyFailed = signIn === 'failed';
+history.replaceState(null, '', signIn === 'moved' ? undefined : window.location.pathname);
 draw();
 if (store.settings.username) {
   checker.start({ username: store.settings.username });

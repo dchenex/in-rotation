@@ -11,12 +11,13 @@ const clock = seconds => `${Math.floor(seconds / 60)}:${String(seconds % 60).pad
 const icon = shape => svg('svg', { 'aria-hidden': 'true', width: 14, height: 14, viewBox: '0 0 14 14' }, svg('path', { d: shape, fill: 'currentColor' }));
 const PLAY = 'M3.5 1.5v11l9-5.5z', STOP = 'M2 2h10v10H2z';
 
-function songRow(song, { playing, popularity, scores }, starred, actions) {
+function songRow(song, { playing, popularity, scores, spotify }, starred, actions) {
   const score = ['statsfm', 'deezer'].includes(popularity) ? scores.get(song.id) : undefined;
   const on = song.id === playing;
-  const label = !song.previewUrl ? `No clip for ${song.name}` : `${on ? 'Stop' : 'Play'} ${song.name}`;
+  const can = spotify.uris.has(song.id);
+  const label = can ? `${on ? 'Stop' : 'Play'} ${song.name}` : ['ready', 'missing'].includes(spotify.status) ? `${song.name} isn’t on Spotify` : `${song.name} can’t play yet`;
   return h('li', { class: `song ${on ? 'on' : ''}` },
-    h('button', { class: 'play', 'aria-label': label, 'data-key': `play-${song.id}`, disabled: !song.previewUrl, onClick: () => actions.play(song) }, h('span', {}, icon(on ? STOP : PLAY))),
+    h('button', { class: 'play', 'aria-label': label, 'data-key': `play-${song.id}`, disabled: !can, onClick: () => actions.play(song) }, h('span', {}, icon(on ? STOP : PLAY))),
     h('span', { class: 'name' }, song.name, starred.has(song.id) && h('span', { class: 'star', role: 'img', 'aria-label': 'Popular' }, '★')),
     score !== undefined && h('span', { class: 'bar', role: 'img', 'aria-label': `Popularity ${score} of 100` }, h('i', { style: `width:${Math.max(3, score)}%` })),
     h('span', { class: 'length' }, clock(song.seconds)));
@@ -36,36 +37,51 @@ function popularityNote({ popularity, songs }) {
 /** What's happening while Apple hasn't given the songs. `wait` is null at first, then how long its limit still lasts. */
 function slowNote({ wait, songs }) {
   if (wait === null) return 'Finding the songs';
-  const why = wait > 0 ? `Apple only takes about 20 requests a minute, so the clips need about ${Math.ceil(wait / 10000) * 10} more seconds`
-    : 'Apple is slow to answer, so the clips aren’t here yet';
+  const why = wait > 0 ? `Apple only takes about 20 requests a minute, so this needs about ${Math.ceil(wait / 10000) * 10} more seconds`
+    : 'Apple is slow to answer, so the songs can’t play yet';
   return songs.length ? `These songs and bars are from Deezer for now. ${why}` : why;
 }
 
+/** What stands between you and the music, if anything: signing in, the album, or the Spotify app. */
+function spotifyNote({ spotify, signInFailed, problem, secret, playing, songs }, actions) {
+  const button = (key, text, onClick) => h('button', { class: 'button white', 'data-key': key, onClick }, text);
+  const note = (...inside) => h('p', { class: 'order', role: 'status' }, ...inside);
+  const { status, album, uris } = spotify;
+  if (status === 'setup') return note('Songs can’t play yet, because this app isn’t registered with Spotify.');
+  if (status === 'off') return note(signInFailed && 'Spotify didn’t connect. ', 'Connect Spotify to play full songs. ', button('connect', signInFailed ? 'Try again' : 'Connect Spotify', actions.connect));
+  if (status === 'finding') return note('Finding this on Spotify', dots());
+  if (status === 'missing') return note('Spotify doesn’t seem to have this one, so it can’t play here.');
+  if (status === 'refused' || problem === 'refused') return note('Spotify said no. This needs Spotify Premium, and your account on the app’s user list in Spotify’s developer dashboard.');
+  if (status === 'failed') return note('Spotify isn’t answering. ', button('find-again', 'Try again', actions.findAgain));
+  if (problem === 'no-device') return note('Open Spotify on this device, then press play again. ', h('a', { class: 'button white', href: album }, 'Open Spotify'));
+  if (problem === 'busy') return note('Spotify is getting too many requests. Wait a minute, then try again.');
+  if (problem) return note('Spotify isn’t answering. Try again in a moment.');
+  if (playing && secret) return note('Spotify is in a private session, so this may not count toward your listening.');
+  if (status === 'ready' && uris.size < songs.length) return note('Songs with a gray button aren’t on Spotify.');
+  return null;
+}
+
 function songPart(state, actions) {
-  const { load, songs, scores, popularity, playing, clipFailed, release, today } = state;
-  // Until Apple answers there are no clips, but Deezer may have given the names and bars.
+  const { load, songs, scores, popularity, release, today } = state;
+  // Until Apple answers nothing can play, but Deezer may have given the names and bars.
   const early = songs.length > 0 && h('ol', { class: 'songs' }, songs.map(song => songRow(song, state, favorites(songs, scores), actions)));
   if (load === 'loading') return [h('p', { class: 'order', role: 'status' }, slowNote(state), dots()), early].filter(Boolean);
   if (load === 'failed') return [h('p', { class: 'order', role: 'status' }, 'Apple’s catalog isn’t answering. ', h('button', { class: 'button white', 'data-key': 'load-again', onClick: actions.loadAgain }, 'Try again')), early].filter(Boolean);
-  if (!songs.length) return [h('p', { role: 'status' }, release.date > today ? 'This isn’t out yet, so there are no clips.' : 'Apple’s catalog doesn’t have the songs, so there are no clips.')];
+  if (!songs.length) return [h('p', { role: 'status' }, release.date > today ? 'This isn’t out yet, so there are no songs.' : 'Apple’s catalog doesn’t have the songs, so they can’t play here.')];
   const starred = ['statsfm', 'deezer', 'apple'].includes(popularity) ? favorites(songs, scores) : new Set();
-  const link = state.appleUrl;
   return [
     h('p', { class: 'order' }, popularityNote(state)),
-    clipFailed && h('p', { role: 'status' }, 'That clip wouldn’t play. Try another song.'),
+    spotifyNote(state, actions),
     h('ol', { class: 'songs' }, songs.map(song => songRow(song, state, starred, actions))),
-    songs.some(song => song.previewUrl) && h('p', { class: 'courtesy' },
-      link && h('a', { class: 'itunes', href: link, target: '_blank', rel: 'noopener' }, 'Get it on iTunes'), ' Clips provided courtesy of iTunes'),
   ].filter(Boolean);
 }
 
-function nowText({ load, songs, playing, release, today }) {
+function nowText({ load, songs, playing, device, spotify, release, today }) {
   const song = songs.find(one => one.id === playing);
-  if (song) return `Playing ${song.name}`;
+  if (song) return `Playing ${song.name}${device && ` in Spotify on ${device}`}`;
   if (load !== 'ready') return '';
-  const clips = songs.filter(one => one.previewUrl).length;
-  if (!clips) return '';
-  return release.date > today ? `${count(clips, 'song is', 'songs are')} out early` : 'Pick a song to hear it';
+  if (!spotify.uris.size) return '';
+  return release.date > today ? `${count(spotify.uris.size, 'song is', 'songs are')} out early` : 'Pick a song to hear it';
 }
 
 /** Draws the parts that change while an album is open. */
@@ -75,9 +91,9 @@ export function updateTurntable(root, state, actions) {
   root.querySelector('[data-part=now]').textContent = nowText(state);
   root.querySelector('[data-part=copyright]').textContent = state.copyright;
   const apple = root.querySelector('[data-part=apple]');
-  // With clips showing, the iTunes badge beside them is the Apple link, so one is enough.
-  apple.hidden = !state.appleUrl || state.load === 'loading' || state.songs.some(song => song.previewUrl);
+  apple.hidden = !state.appleUrl || state.load === 'loading';
   apple.href = state.appleUrl || '#';
+  root.querySelector('[data-part=spotify]').href = spotifyLink(state.release, state.spotify.album);
 }
 
 /** Turns the mouse wheel into sideways scrolling. At either end, the page scrolls as usual. */
@@ -91,7 +107,7 @@ function rollSideways(event) {
   strip.scrollLeft += step;
 }
 
-/** state: { release, shelf, line, load, songs, scores, popularity, playing, clipFailed, appleUrl, copyright, today } */
+/** state: { release, shelf, line, load, songs, scores, popularity, spotify, signInFailed, playing, device, secret, problem, appleUrl, copyright, today } */
 export function renderTurntable(state, actions) {
   const { release, shelf, line } = state;
   const details = [longDate(release.date), release.trackCount && count(release.trackCount, 'song'), release.genre, release.type === 'ep' && 'EP', release.type === 'single' && 'Single', release.explicit && 'Explicit'].filter(Boolean).join(', ');
@@ -109,7 +125,7 @@ export function renderTurntable(state, actions) {
         h('div', { 'data-part': 'songs' }),
         h('div', { class: 'row links' },
           h('a', { ...outside, href: aotyLink(release), onClick: event => { event.preventDefault(); openBeside(event.currentTarget.href); } }, 'AOTY ratings'),
-          h('a', { ...outside, href: spotifyLink(release) }, 'Spotify'),
+          h('a', { ...outside, 'data-part': 'spotify', href: spotifyLink(release) }, 'Spotify'),
           h('a', { ...outside, 'data-part': 'apple' }, 'Apple Music'),
           state.canHide && h('button', { class: 'link', 'data-key': 'not-mine', onClick: actions.hideArtist }, 'Not my artist')),
         h('p', { class: 'courtesy', 'data-part': 'copyright' }))),

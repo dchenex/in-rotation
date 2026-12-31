@@ -3,7 +3,9 @@
 
 const words = ({ artistName, title }) => `${artistName} ${title}`;
 
-export const spotifyLink = release => `https://open.spotify.com/search/${encodeURIComponent(words(release))}/albums`;
+/** `found` is the album's Spotify address, such as spotify:album:1234, once it's known. Until then the link is a search. */
+export const spotifyLink = (release, found) => found ? `https://open.spotify.com/album/${encodeURIComponent(found.split(':').at(-1))}`
+  : `https://open.spotify.com/search/${encodeURIComponent(words(release))}/albums`;
 export const aotyLink = release => `https://www.albumoftheyear.org/search/?q=${encodeURIComponent(words(release))}`;
 export const aotyYearLink = year => `https://www.albumoftheyear.org/list/summary/${year}/`;
 

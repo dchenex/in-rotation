@@ -1,5 +1,7 @@
 # In Rotation
 
+**Open the app: <https://in-rotation.onrender.com/>**
+
 A web page that shows you new albums, EPs and singles from the 1,000 artists you've played most.
 More tabs show what’s coming up from your artists, popular new albums from anyone, and the best albums of each year since 2015. Pick any
 album to put it on the turntable, hear its songs, and open it in Spotify, Apple Music or
@@ -8,6 +10,9 @@ Album of the Year (AOTY).
 This is a beta for one person, in a desktop browser. It runs on your computer, or online on Render.
 
 ## Open it
+
+The quickest way is the live page above: type your stats.fm username and you're in. To run it on your
+own computer instead:
 
 1. Install [Node.js](https://nodejs.org) 22 or newer. It runs the small server that hands the page to your browser.
 2. In a terminal, go to this folder and type `npm start`.
@@ -22,14 +27,15 @@ minutes the first time to find the few that stats.fm has no Apple ID for.
 
 ## Put it online
 
-[Render](https://render.com) can host it as a free static site, which means it hands out the page's
-files and nothing else. `render.yaml` holds the settings.
+It's live at <https://in-rotation.onrender.com/>. [Render](https://render.com) hosts it as a free
+static site, which means it hands out the page's files and nothing else. `render.yaml` holds the
+settings. Every change merged to `main` goes online by itself. To set it up again from scratch:
 
 1. Open <https://render.com/deploy?repo=https://github.com/dchenex/in-rotation> and sign in.
    The repo is private, so Render asks for access to it on GitHub.
 2. Approve the site it lists, `in-rotation`. Render shows the web address when it's done.
 
-After that, every change merged to `main` goes online by itself.
+Two things to know:
 
 - **Anyone with the address can open it.** They see the empty first screen, not your username or
   albums, because those are saved only in your browser.
